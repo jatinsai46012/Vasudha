@@ -1,8 +1,9 @@
 # Render deployment manifest for Vasudha
+# Single service: Flask serves both the API and the static frontend.
 # https://render.com/docs/yaml
 #
-# Push this file to GitHub, then go to Render -> "Blueprint" to create both
-# services at once from this repo.
+# Push this file to GitHub, then go to Render -> "Blueprint" to create the
+# service from this repo.
 #
 # After the first deploy, set the remaining secret env vars in the Render
 # dashboard (MONGODB_URI, GROQ_API_KEY, SMTP_PASSWORD, ADMIN_PASSWORD, etc.).
@@ -10,18 +11,14 @@
 version: "1"
 
 services:
-  # ------------------------------------------------------------------
-  # Backend API — Flask (gunicorn in production)
-  # ------------------------------------------------------------------
   - type: web
-    name: vasudha-backend
+    name: vasudha
     env: python
     region: ohio
     branch: main
     rootDir: bhoomi-backend
     buildCommand: "pip install -r requirements.txt"
     startCommand: "gunicorn server:app"
-    # Render assigns $PORT automatically; config.py reads it from env (override=False on dotenv).
     envVars:
       - key: HOST
         value: "0.0.0.0"
@@ -35,19 +32,12 @@ services:
         generateValue: true
       - key: JWT_SECRET_KEY
         generateValue: true
-    # Add these manually in the Render dashboard (see the guide below):
-    #   MONGODB_URI, MONGODB_DATABASE
-    #   GROQ_API_KEY or GOOGLE_API_KEY
+    # Add these manually in the Render dashboard (Environment tab):
+    #   MONGODB_URI          (your Atlas connection string)
+    #   MONGODB_DATABASE     (e.g. vasudha)
+    #   GROQ_API_KEY         (from console.groq.com/keys)
+    #   GOOGLE_API_KEY       (optional Gemini fallback)
     #   SMTP_USERNAME, SMTP_PASSWORD, SMTP_FROM_EMAIL
-    #   ADMIN_EMAIL, ADMIN_PASSWORD
-    #   FRONTEND_URL       (set to your frontend service URL, e.g. https://vasudha-frontend.onrender.com)
-    #   CORS_ORIGINS       (same as FRONTEND_URL)
-
-  # ------------------------------------------------------------------
-  # Frontend — static HTML (no build step)
-  # ------------------------------------------------------------------
-  - type: static
-    name: vasudha-frontend
-    region: ohio
-    branch: main
-    rootDir: frontend
+    #   ADMIN_EMAIL, ADMIN_PASSWORD (12+ chars, optional bootstrap admin)
+    #   FRONTEND_URL         (set to https://vasudha.onrender.com after deploy)
+    #   CORS_ORIGINS         (same as FRONTEND_URL)
