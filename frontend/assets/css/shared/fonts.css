@@ -1,0 +1,162 @@
+/* VASUDHA type
+   Display: Anek Telugu (Ek Type), one family drawn for Telugu and English together, wide and heavy.
+   Text:    Hind Guntur (Indian Type Foundry) for English, Anek Telugu for Telugu.
+   Labels:  IBM Plex Mono. All are open licence (OFL) and served from this folder. */
+@font-face {
+  font-family: "Vasudha Display";
+  src: url("../../fonts/anek-latin.woff2") format("woff2");
+  font-weight: 100 800;
+  font-stretch: 75% 125%;
+  ascent-override: 107%;
+  descent-override: 43%;
+  line-gap-override: 0%;
+  font-display: swap;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+20B9, U+2122, U+2191,
+    U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Vasudha Telugu";
+  src: url("../../fonts/anek-telugu.woff2") format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+  unicode-range: U+0951-0952, U+0964-0965, U+0C00-0C7F, U+1CDA, U+1CF2, U+200C-200D, U+25CC;
+}
+@font-face {
+  font-family: "Vasudha Text";
+  src: url("../../fonts/hind-guntur-400.woff2") format("woff2");
+  ascent-override: 128.4%;
+  descent-override: 60.4%;
+  line-gap-override: 0%;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+20B9, U+2122, U+2212;
+}
+@font-face {
+  font-family: "Vasudha Text";
+  src: url("../../fonts/hind-guntur-500.woff2") format("woff2");
+  ascent-override: 128.4%;
+  descent-override: 60.4%;
+  line-gap-override: 0%;
+  font-weight: 500;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+20B9, U+2122, U+2212;
+}
+@font-face {
+  font-family: "Vasudha Text";
+  src: url("../../fonts/hind-guntur-600.woff2") format("woff2");
+  ascent-override: 128.4%;
+  descent-override: 60.4%;
+  line-gap-override: 0%;
+  font-weight: 600;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+20B9, U+2122, U+2212;
+}
+@font-face {
+  font-family: "Vasudha Text";
+  src: url("../../fonts/hind-guntur-700.woff2") format("woff2");
+  ascent-override: 128.4%;
+  descent-override: 60.4%;
+  line-gap-override: 0%;
+  font-weight: 700 800;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+20B9, U+2122, U+2212;
+}
+@font-face {
+  font-family: "Vasudha Mono";
+  src: url("../../fonts/plex-mono-400.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Vasudha Mono";
+  src: url("../../fonts/plex-mono-500.woff2") format("woff2");
+  font-weight: 500 700;
+  font-display: swap;
+}
+:root {
+  --display: "Vasudha Display", "Vasudha Telugu", "Noto Sans Telugu", "Nirmala UI", system-ui, sans-serif;
+  --serif: var(--display);
+  --sans: "Vasudha Text", "Vasudha Telugu", "Noto Sans Telugu", "Nirmala UI", system-ui, "Segoe UI", Roboto, sans-serif;
+  --te: "Vasudha Telugu", "Vasudha Text", "Noto Sans Telugu", "Nirmala UI", sans-serif;
+  --mono: "Vasudha Mono", "Vasudha Telugu", "Vasudha Text", Consolas, Menlo, monospace;
+}
+body {
+  font-family: var(--sans);
+}
+h1,
+h2,
+h3,
+h4,
+.logo,
+button,
+.btn,
+.cr-word,
+.pt,
+.portal-t {
+  font-family: var(--display) !important;
+  font-synthesis: none;
+}
+h1 *,
+h2 *,
+h3 *,
+h4 *,
+.logo *,
+button *,
+.btn * {
+  font-family: inherit !important;
+}
+.te {
+  font-family: var(--te) !important;
+}
+h1,
+h2 {
+  font-weight: 800 !important;
+  font-stretch: 125% !important;
+  font-kerning: none;
+  letter-spacing: -0.025em !important;
+  line-height: 0.98 !important;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+h1 .te,
+h2 .te,
+h1.te,
+h2.te {
+  font-weight: 600;
+  letter-spacing: 0 !important;
+  line-height: 1.4 !important;
+}
+h3,
+h4 {
+  font-weight: 700 !important;
+  font-stretch: 112% !important;
+  letter-spacing: -0.012em !important;
+  line-height: 1.12 !important;
+  overflow-wrap: break-word;
+}
+button,
+.btn {
+  font-stretch: 112%;
+  font-weight: 700;
+}
+.logo,
+.logo *,
+.cr-word,
+.pt,
+.portal-t {
+  font-weight: 800;
+  font-stretch: 125%;
+}
+.hero-copy h1 {
+  font-size: clamp(38px, 6.3vw, 92px) !important;
+}
+.card-auth h1 {
+  font-stretch: 114% !important;
+  line-height: 1.06 !important;
+}
+@media (min-width: 900px) {
+  section[data-c] h2.hd {
+    max-width: 64vw;
+  }
+}

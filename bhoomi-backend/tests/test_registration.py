@@ -1,29 +1,28 @@
-"""Registration, email verification, duplicate accounts and input validation."""
+"""Registration, email OTP verification, duplicate accounts and input validation."""
 from __future__ import annotations
 
 from datetime import timedelta
 
 import db
 from models import utcnow
-from security import hash_token_sha256
-from tests.conftest import extract_code, extract_token
+from tests.conftest import extract_code
 
 
-def test_register_success_saves_hashed_password_and_sends_email(client, sent_emails, app, register_payload):
+def test_register_success_saves_hashed_password_and_sends_otp(
+    client, sent_emails, app, register_payload
+):
     response = client.post("/api/auth/register", json=register_payload)
     assert response.status_code == 201
     body = response.get_json()
     assert body["success"] is True
     assert body["ok"] is True
-    assert body["data"]["verification_email_sent"] is True
-    user_payload = body["data"]["user"]
-    assert user_payload["email"] == "ravi@example.com"
-    assert user_payload["is_email_verified"] is False
-    assert "password_hash" not in user_payload
-    assert "password" not in user_payload
+    # The response is intentionally identical whether the email is new or not.
+    assert body["data"] == {"pending": True}
+    assert "verification" in body["message"].lower() or "6-digit" in body["message"]
+    assert "ravi@example.com" not in response.get_data(as_text=True)
 
-    token = extract_token(sent_emails[-1])
-    assert token not in response.get_data(as_text=True)
+    code = extract_code(sent_emails[-1])
+    assert code not in response.get_data(as_text=True)
 
     with app.app_context():
         user = db.find_user_by_email("ravi@example.com")
@@ -36,29 +35,31 @@ def test_register_success_saves_hashed_password_and_sends_email(client, sent_ema
         assert user["role"] == "user"
         assert user["account_status"] == "active"
 
-        token_doc = db.collection("email_tokens").find_one({"user_id": user["_id"]})
-        assert token_doc is not None
-        assert token_doc["token_hash"] == hash_token_sha256(token)
-        assert token not in token_doc.values()
-        assert token_doc["expires_at"] > utcnow()
-        assert token_doc["used_at"] is None
+        code_doc = db.collection("email_codes").find_one({"user_id": user["_id"]})
+        assert code_doc is not None
+        assert code_doc["code_hash"] != code
+        assert code not in code_doc.values()
+        assert code_doc["attempts"] == 0
+        assert code_doc["expires_at"] > utcnow()
+        assert db.collection("email_tokens").count({"user_id": user["_id"]}) == 0
 
         activity = db.collection("activity_logs").find_one(
             {"user_id": user["_id"], "activity_type": "account_created"}
         )
         assert activity is not None
+        assert activity["metadata"]["verification_email_sent"] is True
 
     assert len(sent_emails) == 1
     email = sent_emails[0]
     assert email["to"] == ["ravi@example.com"]
-    assert "Verify your Bhoomi account" == email["subject"]
+    assert email["subject"] == "Verify your VASUDHA account"
     html = email["html"]
-    assert "Bhoomi" in html
+    assert "VASUDHA" in html
     assert "Ravi Kumar" in html
-    assert "verify-email?token=" in html
-    assert "24 hour" in html
-    assert "support@" in html
+    assert "10 minutes" in html
+    assert "jatinsai46012@gmail.com" in html
     assert "<svg" in html  # inline logo
+    assert "verify-email?token=" not in html
 
 
 def test_verify_email_code_flow(client, sent_emails, register_payload, app):
@@ -100,8 +101,7 @@ def test_verify_email_code_flow(client, sent_emails, register_payload, app):
         user = db.find_user_by_email("ravi@example.com")
         assert user["is_email_verified"] is True
         assert user["email_verified_at"] is not None
-        assert db.collection("email_codes").count_documents({"user_id": user["_id"]}) == 0
-        assert db.collection("email_tokens").count_documents({"user_id": user["_id"]}) == 0
+        assert db.collection("email_codes").count({"user_id": user["_id"]}) == 0
         activity = db.collection("activity_logs").find_one(
             {"user_id": user["_id"], "activity_type": "email_verified"}
         )
@@ -129,7 +129,7 @@ def test_verify_email_code_attempt_limit_expiry_and_resend(client, sent_emails, 
     # Resend issues a new code after the cooldown.
     with app.app_context():
         user = db.find_user_by_email("ravi@example.com")
-        db.collection("email_tokens").update_many(
+        db.collection("email_codes").update_all(
             {"user_id": user["_id"]},
             {"$set": {"created_at": utcnow() - timedelta(seconds=settings.resend_cooldown_seconds + 5)}},
         )
@@ -141,7 +141,7 @@ def test_verify_email_code_attempt_limit_expiry_and_resend(client, sent_emails, 
     # Expired codes are rejected.
     with app.app_context():
         user = db.find_user_by_email("ravi@example.com")
-        db.collection("email_codes").update_one(
+        db.collection("email_codes").update(
             {"user_id": user["_id"]}, {"$set": {"expires_at": utcnow() - timedelta(seconds=1)}}
         )
     expired = client.post("/api/auth/verify-email-code", json={"email": "ravi@example.com", "code": fresh_code})
@@ -158,27 +158,39 @@ def test_login_and_signup_pages_are_separate(client):
 
     signup_page = client.get("/signup.html")
     assert signup_page.status_code == 200
-    assert b"__BH_AUTH_MODE__='signup'" in signup_page.data
+    assert b"__BH_AUTH_MODE__ = 'signup'" in signup_page.data
     assert b'id="fCode"' in signup_page.data
     assert client.get("/signup").status_code == 200
 
 
-def test_duplicate_email_and_phone_are_rejected(client, sent_emails, register_payload):
+def test_duplicate_email_and_phone_get_identical_generic_response(client, sent_emails, register_payload, app):
     first = client.post("/api/auth/register", json=register_payload)
     assert first.status_code == 201
+    assert first.get_json()["data"] == {"pending": True}
+    assert len(sent_emails) == 1
 
     duplicate_email = client.post(
         "/api/auth/register",
         json={**register_payload, "phone_number": "9876543211"},
     )
-    assert duplicate_email.status_code == 409
-    assert duplicate_email.get_json()["success"] is False
+    # Same status and body as a fresh sign-up: no account enumeration.
+    assert duplicate_email.status_code == 201
+    assert duplicate_email.get_json()["data"] == first.get_json()["data"]
+    assert duplicate_email.get_json()["message"] == first.get_json()["message"]
+    # No extra email is sent for an existing account.
+    assert len(sent_emails) == 1
 
     duplicate_phone = client.post(
         "/api/auth/register",
         json={**register_payload, "email": "other@example.com"},
     )
-    assert duplicate_phone.status_code == 409
+    assert duplicate_phone.status_code == 201
+    assert duplicate_phone.get_json()["data"] == {"pending": True}
+    assert len(sent_emails) == 1
+
+    with app.app_context():
+        assert db.collection("users").count({}) == 1
+        assert db.find_user_by_email("other@example.com") is None
 
 
 def test_register_validation_errors(client, register_payload):
@@ -225,17 +237,25 @@ def test_mass_assignment_is_rejected(client, sent_emails, register_payload):
     assert len(sent_emails) == 0
 
 
-def test_email_case_is_normalized(client, sent_emails, register_payload):
+def test_email_case_is_normalized(client, sent_emails, register_payload, app):
     response = client.post(
         "/api/auth/register", json={**register_payload, "email": "Ravi.Farmer@Example.COM"}
     )
     assert response.status_code == 201
-    assert response.get_json()["data"]["user"]["email"] == "ravi.farmer@example.com"
+    assert response.get_json()["data"] == {"pending": True}
+    with app.app_context():
+        user = db.find_user_by_email("ravi.farmer@example.com")
+        assert user is not None
+        assert user["email"] == "ravi.farmer@example.com"
     duplicate = client.post(
         "/api/auth/register",
         json={**register_payload, "email": "ravi.farmer@example.com", "phone_number": "9876543219"},
     )
-    assert duplicate.status_code == 409
+    assert duplicate.status_code == 201
+    assert duplicate.get_json()["data"] == {"pending": True}
+    assert len(sent_emails) == 1
+    with app.app_context():
+        assert db.collection("users").count({}) == 1
 
 
 def test_legacy_single_form_creates_unverified_account(client, sent_emails):
@@ -250,17 +270,20 @@ def test_legacy_single_form_creates_unverified_account(client, sent_emails):
     assert created.status_code == 403
     body = created.get_json()
     assert body["ok"] is False
-    assert "verification link" in body["error"].lower()
-    assert body["data"]["account_created"] is True
+    assert "check your email" in body["error"].lower()
+    assert "account_created" not in body["data"]
+    assert body["data"]["requires_verification"] is True
     assert body["data"]["verification_email_sent"] is True
-    token = extract_token(sent_emails[-1])
+    code = extract_code(sent_emails[-1])
 
     blocked = client.post(
         "/api/auth/login", json={"email": "new@example.com", "password": "StrongPass123!"}
     )
     assert blocked.status_code == 403
 
-    verified = client.post("/api/auth/verify-email", json={"token": token})
+    verified = client.post(
+        "/api/auth/verify-email-code", json={"email": "new@example.com", "code": code}
+    )
     assert verified.status_code == 200
 
     signed_in = client.post(
@@ -280,49 +303,13 @@ def test_legacy_single_form_validation(client, sent_emails):
     assert len(sent_emails) == 0
 
 
-def test_verify_email_token_single_use_expired_and_invalid(client, sent_emails, register_payload, app):
-    invalid = client.post("/api/auth/verify-email", json={"token": "x" * 40})
-    assert invalid.status_code == 400
-
+def test_link_based_verification_and_reset_routes_are_removed(client, sent_emails, register_payload):
+    assert client.get("/verify-email?token=abc").status_code == 404
+    assert client.get("/reset-password?token=abc").status_code == 404
+    assert client.post("/api/auth/verify-email", json={"token": "x" * 40}).status_code == 404
     client.post("/api/auth/register", json=register_payload)
-    token = extract_token(sent_emails[-1])
-
-    # Expire the token
-    with app.app_context():
-        user = db.find_user_by_email("ravi@example.com")
-        db.collection("email_tokens").update_many(
-            {"user_id": user["_id"]},
-            {"$set": {"expires_at": utcnow() - timedelta(minutes=1)}},
-        )
-    expired = client.post("/api/auth/verify-email", json={"token": token})
-    assert expired.status_code == 400
-    assert "expired" in expired.get_json()["message"].lower()
-
-    # Request a fresh token, verify once, then try to reuse it
-    client.post("/api/auth/resend-verification", json={"email": "ravi@example.com"})
-    resend_sent = len(sent_emails)
-    assert resend_sent >= 1
-
-    with app.app_context():
-        user = db.find_user_by_email("ravi@example.com")
-        db.collection("email_tokens").update_many(
-            {"user_id": user["_id"]},
-            {"$set": {"created_at": utcnow() - timedelta(hours=1)}},
-        )
-    client.post("/api/auth/resend-verification", json={"email": "ravi@example.com"})
-    fresh_token = extract_token(sent_emails[-1])
-    assert fresh_token != token
-
-    ok = client.post("/api/auth/verify-email", json={"token": fresh_token})
-    assert ok.status_code == 200
-    reused = client.post("/api/auth/verify-email", json={"token": fresh_token})
-    assert reused.status_code == 400
-    assert "already used" in reused.get_json()["message"].lower()
-
-    with app.app_context():
-        user = db.find_user_by_email("ravi@example.com")
-        assert user["is_email_verified"] is True
-        assert user["email_verified_at"] is not None
+    assert "verify-email?token=" not in sent_emails[-1]["html"]
+    assert "reset-password?token=" not in sent_emails[-1]["html"]
 
 
 def test_resend_verification_cooldown_and_generic_response(client, sent_emails, register_payload, app, settings):
@@ -336,7 +323,7 @@ def test_resend_verification_cooldown_and_generic_response(client, sent_emails, 
 
     with app.app_context():
         user = db.find_user_by_email("ravi@example.com")
-        db.collection("email_tokens").update_many(
+        db.collection("email_codes").update_all(
             {"user_id": user["_id"]},
             {"$set": {"created_at": utcnow() - timedelta(seconds=settings.resend_cooldown_seconds + 5)}},
         )
@@ -350,11 +337,104 @@ def test_resend_verification_cooldown_and_generic_response(client, sent_emails, 
     assert len(sent_emails) == 2
 
 
-def test_get_verify_email_link_redirects(client, sent_emails, register_payload, app):
+def test_legacy_signup_fields_do_not_enumerate_accounts(client, sent_emails, register_payload, app):
+    # A verified account exists.
     client.post("/api/auth/register", json=register_payload)
-    token = extract_token(sent_emails[-1])
-    response = client.get(f"/verify-email?token={token}")
-    assert response.status_code == 302
-    assert response.headers["Location"].startswith("http://localhost/?go=login&verified=1")
+    code = extract_code(sent_emails[-1])
+    assert client.post(
+        "/api/auth/verify-email-code", json={"email": "ravi@example.com", "code": code}
+    ).status_code == 200
+    sent_emails.clear()
+
+    signup_fields = {
+        "name": "Someone Else",
+        "place": "Guntur",
+        "email": "ravi@example.com",
+        "phone": "9876543210",
+        "password": "WrongPass999!",
+    }
+    # Legacy form with a known email + wrong password must not return 401; it
+    # returns the same generic verification response and sends no extra email.
+    legacy_wrong = client.post("/api/auth/login", json=signup_fields)
+    assert legacy_wrong.status_code == 403
+    assert legacy_wrong.get_json()["data"]["requires_verification"] is True
+    assert len(sent_emails) == 0
+
+    fresh = client.post(
+        "/api/auth/login",
+        json={
+            "name": "New Farmer",
+            "place": "Guntur",
+            "email": "fresh@example.com",
+            "phone": "9876543215",
+            "password": "StrongPass123!",
+        },
+    )
+    assert fresh.status_code == 403
+    assert fresh.get_json()["error"].lower().startswith("check your email")
+    assert fresh.get_json()["data"]["requires_verification"] is True
+    assert len(sent_emails) == 1
+    assert sent_emails[-1]["to"] == ["fresh@example.com"]
+
+    # Plain login (no sign-up fields) stays a generic 401.
+    plain_wrong = client.post(
+        "/api/auth/login", json={"email": "ravi@example.com", "password": "WrongPass999!"}
+    )
+    assert plain_wrong.status_code == 401
+    assert plain_wrong.get_json()["message"] == "Invalid email or password."
+
+    # Unknown email with sign-up fields creates an unverified account.
     with app.app_context():
-        assert db.find_user_by_email("ravi@example.com")["is_email_verified"] is True
+        assert db.find_user_by_email("fresh@example.com") is not None
+        # One failed attempt from the legacy-form guess and one from the plain login.
+        assert db.find_user_by_email("ravi@example.com")["failed_login_attempts"] == 2
+
+
+def test_legacy_signup_fields_generic_for_locked_and_suspended_accounts(
+    client, sent_emails, make_user, app
+):
+    info = make_user()
+    sent_emails.clear()
+    with app.app_context():
+        user = db.find_user_by_email(info["email"])
+        db.collection("users").update(
+            {"_id": user["_id"]},
+            {"$set": {"locked_until": utcnow() + timedelta(minutes=10)}},
+        )
+    locked = client.post(
+        "/api/auth/login",
+        json={
+            "name": "Ravi Kumar",
+            "place": "Guntur",
+            "email": info["email"],
+            "phone": "9876543210",
+            "password": info["password"],
+        },
+    )
+    assert locked.status_code == 403
+    assert locked.get_json()["data"]["requires_verification"] is True
+    assert len(sent_emails) == 0
+
+    with app.app_context():
+        user = db.find_user_by_email(info["email"])
+        db.collection("users").update({"_id": user["_id"]}, {"$set": {"locked_until": None}})
+        db.set_user_status(user["_id"], "suspended", False)
+    suspended = client.post(
+        "/api/auth/login",
+        json={
+            "name": "Ravi Kumar",
+            "place": "Guntur",
+            "email": info["email"],
+            "phone": "9876543210",
+            "password": info["password"],
+        },
+    )
+    assert suspended.status_code == 403
+    assert suspended.get_json()["data"]["requires_verification"] is True
+    assert len(sent_emails) == 0
+
+    # Without the legacy sign-up fields, the same wrong/locked attempts keep
+    # their distinct normal errors only for real account states.
+    normal = client.post("/api/auth/login", json={"email": info["email"], "password": info["password"]})
+    assert normal.status_code == 403
+    assert "not active" in normal.get_json()["message"].lower()

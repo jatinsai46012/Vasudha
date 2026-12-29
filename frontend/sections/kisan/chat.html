@@ -1,0 +1,83 @@
+<div class="bh-panel kp-panel on" id="kisanChatPanel" role="tabpanel" aria-labelledby="tabChat" data-testid="kisan-chat-panel">
+  <span class="kp-edge" aria-hidden="true"></span>
+  <div class="kp-head">
+    <h2><span class="en">Ask about your field</span><span class="te" lang="te">మీ పొలం గురించి అడగండి</span></h2>
+    <div class="kp-head-tools">
+      <button
+        type="button"
+        class="bh-btn-sm kp-hist-btn"
+        id="kChatHistoryBtn"
+        aria-expanded="false"
+        aria-controls="kChatHistory"
+        data-testid="kisan-history-btn"
+      >
+        History
+      </button>
+      <button type="button" class="bh-btn-sm" id="kChatNew" data-testid="kisan-new-chat">New chat</button>
+      <span class="kisan-mode" id="kChatMode">Basic mode</span>
+    </div>
+  </div>
+  <aside class="kisan-history" id="kChatHistory" hidden aria-label="Chat history" data-testid="kisan-history">
+    <div class="kisan-history-head">
+      <label for="kChatHistorySearch" class="sr">Search chat history</label>
+      <input
+        id="kChatHistorySearch"
+        type="search"
+        placeholder="Search chats…"
+        autocomplete="off"
+        data-testid="kisan-history-search"
+      />
+      <button type="button" class="bh-btn-sm danger" id="kChatClearAll" data-testid="kisan-history-clear">
+        Clear all
+      </button>
+    </div>
+    <div class="kisan-history-list" id="kChatHistoryList" role="list" data-testid="kisan-history-list"></div>
+  </aside>
+  <div
+    class="kisan-chat-log"
+    id="kChatLog"
+    role="log"
+    aria-live="polite"
+    aria-label="Chat messages"
+    tabindex="0"
+    data-testid="kisan-chat-log"
+  ></div>
+  <div class="kisan-chips" id="kChatChips">
+    <button type="button" class="bh-btn-sm" data-ask="report" data-kisan-q="What does my soil report say?">
+      What does my soil say?
+    </button>
+    <button type="button" class="bh-btn-sm" data-ask="ph" data-kisan-q="Is my soil pH good?">Is my pH good?</button>
+    <button type="button" class="bh-btn-sm" data-ask="crop" data-kisan-q="Which crop suits my soil?">Which crop suits me?</button>
+    <button type="button" class="bh-btn-sm" data-ask="carbon" data-kisan-q="How can I improve organic carbon?">
+      Improve organic carbon
+    </button>
+  </div>
+  <form class="kisan-chat-form" id="kChatForm" autocomplete="off">
+    <label for="kChatInput" class="sr">Message to Kisan Bot</label>
+    <div class="kp-inp">
+      <input
+        id="kChatInput"
+        type="text"
+        maxlength="1000"
+        placeholder="Ask Kisan Bot…"
+        enterkeyhint="send"
+        data-testid="kisan-chat-input"
+      />
+    </div>
+    <button type="submit" class="bh-btn-primary kp-send" id="kChatSend" data-testid="kisan-chat-send">
+      <span class="kp-send-t">Send</span
+      ><svg viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          class="rk"
+          d="M12 2.5c3.2 2.4 4.6 5.8 4.6 9.2 0 1.6-.3 3-.8 4.3H8.2a11.9 11.9 0 0 1-.8-4.3c0-3.4 1.4-6.8 4.6-9.2Zm0 5.7a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 0 0 0-3.8ZM6.600 12.700 4.200 16v3l3.300-1.600c-.5-1.500-.8-3-.9-4.700Zm10.8 0 2.400 3.300v3l-3.300-1.600c.5-1.500.8-3 .9-4.700Z"
+        />
+        <path class="fl" d="M9.6 17.500h4.800L12 22.500Z" />
+      </svg>
+    </button>
+  </form>
+  <p class="bh-form-err" id="kChatErr" role="alert" aria-live="polite"></p>
+  <p class="hint kp-foot">
+    <span id="kChatHint">Ask about your soil, crops, fertiliser, water or field work.</span> Confirm fertiliser doses and
+    pesticide use with your Agriculture Officer or KVK.
+  </p>
+</div>

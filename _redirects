@@ -1,0 +1,15 @@
+# Bhoomi is a Flask app, not a static single-page site.
+#
+# Do NOT add a catch-all rewrite such as "/* /index.html 200": the old rule
+# broke /login, /signup, /bhoomi.html, /api/*, /assets/* and the email
+# verification / unsubscribe links, because every route was rewritten to a
+# single file that does not exist in the split frontend.
+#
+# Static hosts (Cloudflare Pages, Netlify, GitHub Pages) can only serve the
+# files in frontend/; they cannot run Flask, MongoDB, JWT auth, /api/* APIs,
+# the auth gate on /bhoomi.html, or the email verification redirects.
+# Deploy the full app with Gunicorn behind a TLS proxy (see README.md and
+# bhoomi-backend/README.md) and let Flask serve the pages and assets.
+#
+# This file is kept intentionally empty (comments only) so a static host will
+# not rewrite valid pages to the wrong place.

@@ -1,0 +1,157 @@
+<section class="card-auth mode-login" id="card" aria-labelledby="authTitle">
+  <i class="gshine" aria-hidden="true"></i>
+  <i class="sp sp1" aria-hidden="true"></i><i class="sp sp2" aria-hidden="true"></i><i class="sp sp3" aria-hidden="true"></i>
+  <div class="auth-tag"><i></i>Credential page</div>
+  <div class="tabs" role="tablist" aria-label="Account access">
+    <button type="button" id="tabLogin" role="tab" aria-selected="true" aria-pressed="true">Sign in</button>
+    <button type="button" id="tabSignup" role="tab" aria-selected="false" aria-pressed="false">Sign up</button>
+  </div>
+  <div class="cprog" id="cprog" aria-hidden="true">
+    <span class="cp-bar"><i id="cprogBar"></i></span><b id="cprogT">0 / 2 ready</b>
+  </div>
+  <h1 id="authTitle">Welcome back to <em>VASUDHA</em>.</h1>
+  <p class="auth-sub" id="authSub">Sign in with your email and password.</p>
+  <form id="authForm" novalidate autocomplete="off">
+    <p class="verify-to" id="verifyTo"></p>
+    <div class="fgrid">
+      <div class="field" style="--i: 0">
+        <label for="fName">Your name</label>
+        <div class="inp-wrap">
+          <span class="f-ico" aria-hidden="true">👤</span>
+          <input id="fName" name="name" type="text" placeholder="e.g. Ravi" maxlength="24" autocomplete="name" required />
+          <i class="inp-line"></i>
+        </div>
+        <p class="err" id="errName"></p>
+      </div>
+      <div class="field" style="--i: 1">
+        <label for="fPlace">Village or town</label>
+        <div class="inp-wrap">
+          <span class="f-ico" aria-hidden="true">📍</span>
+          <input
+            id="fPlace"
+            name="place"
+            type="text"
+            placeholder="e.g. Guntur"
+            maxlength="30"
+            autocomplete="address-level2"
+            required
+          />
+          <i class="inp-line"></i>
+        </div>
+        <p class="err" id="errPlace"></p>
+      </div>
+      <div class="field" style="--i: 2">
+        <label for="fEmail">Email</label>
+        <div class="inp-wrap">
+          <span class="f-ico" aria-hidden="true">📧</span>
+          <input
+            id="fEmail"
+            name="email"
+            type="email"
+            placeholder="you@example.com"
+            maxlength="48"
+            autocomplete="email"
+            spellcheck="false"
+            autocapitalize="off"
+            inputmode="email"
+            required
+          />
+          <i class="inp-line"></i>
+        </div>
+        <p class="err" id="errEmail"></p>
+      </div>
+      <div class="field" style="--i: 3">
+        <label for="fPhone">Phone number</label>
+        <div class="inp-wrap">
+          <span class="f-ico" aria-hidden="true">📱</span>
+          <input
+            id="fPhone"
+            name="phone"
+            type="tel"
+            placeholder="98765 43210"
+            maxlength="12"
+            autocomplete="tel"
+            inputmode="numeric"
+            required
+          />
+          <i class="inp-line"></i>
+        </div>
+        <p class="err" id="errPhone"></p>
+      </div>
+    </div>
+    <div class="field field-pass" style="--i: 4">
+      <label for="fPass">Password</label>
+      <div class="inp-wrap">
+        <span class="f-ico" aria-hidden="true">🔒</span>
+        <input
+          id="fPass"
+          name="password"
+          type="password"
+          placeholder="Type a strong password"
+          maxlength="32"
+          autocomplete="new-password"
+          required
+        />
+        <button type="button" class="eye-btn" id="eyeBtn" aria-label="Show password" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12Z"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            />
+            <circle cx="12" cy="12" r="3" fill="currentColor" />
+            <path class="slash" d="M4 4l16 16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+          </svg>
+        </button>
+        <i class="inp-line"></i>
+      </div>
+      <div class="meter" id="meter" data-level="0" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <p class="hint" id="passHint">Use 8+ characters with a number or symbol.</p>
+      <p class="err" id="errPass"></p>
+    </div>
+    <div class="field field-code" id="fieldCode" style="--i: 5">
+      <label for="fCode">Email verification code</label>
+      <div class="inp-wrap">
+        <span class="f-ico" aria-hidden="true">✉️</span>
+        <input
+          id="fCode"
+          name="verification_code"
+          type="text"
+          inputmode="numeric"
+          pattern="[0-9]*"
+          maxlength="6"
+          placeholder="6-digit code"
+          autocomplete="one-time-code"
+          spellcheck="false"
+          autocapitalize="off"
+        />
+        <button type="button" class="code-btn" id="sendCodeBtn">Send code</button>
+        <i class="inp-line"></i>
+      </div>
+      <p class="code-hint" id="codeHint">Fill the form, then click Send code or Create account. We will email a 6-digit code.</p>
+      <p class="err" id="errCode"></p>
+    </div>
+    <div class="f-row">
+      <label class="check"
+        ><input type="checkbox" id="remember" checked /><span class="box" aria-hidden="true"></span
+        ><span>Remember me on this device</span></label
+      >
+    </div>
+    <button class="btn-submit" id="submitBtn" type="submit">
+      <span class="bs-t">Sign in</span><span class="ar" aria-hidden="true">→</span>
+    </button>
+    <p class="auth-msg" id="authMsg" role="status" aria-live="polite"></p>
+    <p class="alt" id="forgotRow" style="display: none">
+      <button type="button" class="linkbtn" id="forgotBtn">Forgot password?</button> We will email you a 6-digit reset code.
+    </p>
+    <p class="alt" id="altRow">
+      Just looking? <a href="landing.html">Back to the story</a> ·
+      <button type="button" class="linkbtn" id="switchMode">Create an account</button>
+    </p>
+    <p class="alt" id="verifyAlt" style="display: none">
+      <button type="button" class="linkbtn" id="verifyReset">Use a different email</button> ·
+      <a href="landing.html">Back to the story</a>
+    </p>
+  </form>
+</section>

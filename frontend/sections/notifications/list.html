@@ -1,0 +1,22 @@
+<section class="np-side" aria-labelledby="npTitle">
+  <h1 id="npTitle"><span class="en">Notifications</span><span class="te" lang="te">సూచనలు</span></h1>
+  <p class="np-lede" id="npLede" role="status"></p>
+  <div class="np-filters" id="npFilters" role="group" aria-label="Show">
+    <button type="button" data-show="all" aria-pressed="true">
+      <span class="en">All</span><span class="te" lang="te">అన్నీ</span> <b></b>
+    </button>
+    <button type="button" data-show="weather" aria-pressed="false">
+      <span class="en">Weather</span><span class="te" lang="te">వాతావరణం</span> <b></b>
+    </button>
+    <button type="button" data-show="other" aria-pressed="false">
+      <span class="en">Other</span><span class="te" lang="te">ఇతర</span> <b></b>
+    </button>
+    <button type="button" data-show="failed" aria-pressed="false">
+      <span class="en">Not delivered</span><span class="te" lang="te">చేరనివి</span> <b></b>
+    </button>
+  </div>
+  <div class="np-list" id="npList" data-testid="notifications-list"></div>
+  <button type="button" class="np-more" id="npMore" hidden>
+    <span class="en">Show older alerts</span><span class="te" lang="te">పాత అలర్ట్‌లు చూపండి</span>
+  </button>
+</section>

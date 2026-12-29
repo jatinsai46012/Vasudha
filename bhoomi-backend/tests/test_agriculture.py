@@ -6,6 +6,40 @@ import json
 import db
 
 
+def test_planner_tasks_export_as_calendar(client, make_user):
+    make_user()
+    created = client.post(
+        "/api/planner/tasks",
+        json={
+            "title": "Prepare nursery, paddy",
+            "crop_name": "Paddy",
+            "task_date": "2026-05-01",
+            "notes": "Keep soil wet",
+        },
+    )
+    assert created.status_code == 201
+    task_id = created.get_json()["data"]["task"]["id"]
+    cancelled = client.post(
+        "/api/planner/tasks", json={"title": "Old task", "task_date": "2026-05-02"}
+    )
+    cancelled_id = cancelled.get_json()["data"]["task"]["id"]
+    assert client.put(f"/api/planner/tasks/{cancelled_id}", json={"status": "cancelled"}).status_code == 200
+
+    res = client.get("/api/planner/tasks/export.ics")
+    assert res.status_code == 200
+    assert res.mimetype == "text/calendar"
+    assert "attachment" in res.headers["Content-Disposition"]
+    assert res.headers["Cache-Control"] == "no-store"
+    text = res.get_data(as_text=True)
+    assert text.startswith("BEGIN:VCALENDAR")
+    assert text.rstrip().endswith("END:VCALENDAR")
+    assert "DTSTART;VALUE=DATE:20260501" in text
+    assert f"UID:{task_id}@vasudha" in text
+    assert "SUMMARY:Prepare nursery\\, paddy" in text
+    assert "DESCRIPTION:Crop: Paddy\\nKeep soil wet\\nStatus: planned" in text
+    assert "Old task" not in text
+
+
 def _record_payload(**overrides):
     payload = {
         "record_name": "North plot 2026",

@@ -1,0 +1,34 @@
+/* Language pill for sign-in and landing pages. */
+#bhLangPill {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(14, 20, 44, 0.78);
+  border: 1px solid rgba(255, 196, 107, 0.35);
+  border-radius: 999px;
+  padding: 3px;
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  vertical-align: middle;
+}
+#bhLangPill.inline {
+  margin: 0 10px 0 0;
+}
+#bhLangPill button {
+  border: none;
+  background: transparent;
+  color: #e6d0aa;
+  padding: 6px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  line-height: 1;
+}
+#bhLangPill button.on {
+  background: linear-gradient(135deg, #ffb070, #ff7a3d);
+  color: #1a0f00;
+  font-weight: 600;
+}
+/* On these pages the Telugu tagline under a heading is replaced by the Telugu heading itself. */
+body.lang-te .te {
+  display: none !important;
+}

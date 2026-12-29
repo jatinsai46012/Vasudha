@@ -1,0 +1,179 @@
+/* WORKBENCH (map + field form) */
+#work {
+  position: relative;
+  background: var(--paper);
+  color: var(--ink);
+  padding: clamp(60px, 10vh, 130px) 0;
+}
+#work .eyebrow {
+  opacity: 0.62;
+}
+#work h2 {
+  font-size: clamp(32px, 5.6vw, 74px);
+  max-width: 20ch;
+}
+#work .lede {
+  opacity: 0.72;
+}
+.work-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+  gap: clamp(22px, 3.4vw, 58px);
+  margin-top: clamp(28px, 5vh, 64px);
+  align-items: start;
+}
+.card-lt {
+  background: #fff;
+  border: 1px solid var(--line-ink);
+  border-radius: 20px;
+  padding: clamp(16px, 2vw, 26px);
+  box-shadow: 0 26px 60px -34px rgba(44, 26, 16, 0.42);
+}
+#work .field label {
+  opacity: 0.56;
+}
+#work .ctl {
+  background-color: #fbf7ef;
+  border-color: var(--line-ink);
+  color: var(--ink);
+}
+#work .ctl::placeholder {
+  color: rgba(18, 14, 10, 0.34);
+}
+#work .ctl:focus {
+  border-color: var(--terra);
+  background-color: #fff;
+}
+#work select.ctl {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23c2512f' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+#work #fSeason {
+  background-image: none !important;
+}
+#work select.ctl option {
+  background: #fff;
+  color: #120e0a;
+}
+#work .hint {
+  opacity: 0.5;
+}
+#work .err {
+  color: #a8321a;
+}
+
+/* map */
+.mapbox {
+  position: relative;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid var(--line-ink);
+  background: linear-gradient(170deg, #e8dcc6, #dbcdb2);
+  box-shadow: inset 0 2px 14px rgba(44, 26, 16, 0.14);
+}
+.mapbox svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.mp-dot {
+  transition:
+    opacity 0.5s var(--ease),
+    transform 0.7s var(--ease-out);
+}
+.map-cap {
+  position: absolute;
+  left: 14px;
+  bottom: 12px;
+  right: 14px;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.62;
+}
+#mapLabel {
+  position: absolute;
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(-50%, -160%) scale(0.9);
+  opacity: 0;
+  transition:
+    opacity 0.45s var(--ease),
+    transform 0.6s var(--ease-out);
+}
+#mapLabel.on {
+  opacity: 1;
+  transform: translate(-50%, -150%) scale(1);
+}
+.pin-grp {
+  opacity: 0;
+  transition: opacity 0.4s var(--ease);
+}
+.pin-grp.on {
+  opacity: 1;
+}
+.pin-drop {
+  animation: pinDrop 0.85s var(--ease-out);
+}
+@keyframes pinDrop {
+  0% {
+    transform: translateY(-26px) scale(0.6);
+    opacity: 0;
+  }
+  60% {
+    transform: translateY(0) scale(1.08);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+.ring {
+  transform-origin: center;
+  transform-box: fill-box;
+}
+.pin-grp.on .ring {
+  animation: ringPulse 2.6s var(--ease) infinite;
+}
+.pin-grp.on .ring:nth-of-type(2) {
+  animation-delay: 0.9s;
+}
+@keyframes ringPulse {
+  0% {
+    transform: scale(0.3);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+.selected-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.tag {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: rgba(18, 14, 10, 0.06);
+  border: 1px solid var(--line-ink);
+}
+.tag b {
+  color: var(--terra);
+}

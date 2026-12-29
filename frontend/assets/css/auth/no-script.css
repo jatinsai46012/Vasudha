@@ -1,0 +1,43 @@
+.bubble,
+.card-auth {
+  animation: none;
+}
+/* bh-ui-fix: consistent keyboard focus across pages */
+:focus-visible {
+  outline: 2px solid #ffc46b;
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(143, 176, 86, 0.45);
+  border-radius: 99px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 196, 107, 0.65);
+  background-clip: padding-box;
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(143, 176, 86, 0.45) transparent;
+}
+@media (max-width: 640px) {
+  body {
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+/* bh-ui-fix: focus ring visible on light login theme */
+:focus-visible {
+  outline-color: #2c6e31;
+}

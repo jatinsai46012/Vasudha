@@ -1,0 +1,97 @@
+/* LANGUAGE PILL */
+#bhLangPill {
+  position: fixed;
+  top: 14px;
+  right: 14px;
+  z-index: 130;
+  display: inline-flex;
+  background: rgba(14, 20, 44, 0.78);
+  border: 1px solid rgba(255, 196, 107, 0.35);
+  border-radius: 999px;
+  padding: 3px;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+}
+#bhLangPill button {
+  border: none;
+  background: transparent;
+  color: #e6d0aa;
+  padding: 7px 13px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition:
+    background 0.2s var(--ease),
+    color 0.2s var(--ease);
+}
+#bhLangPill button.on {
+  background: linear-gradient(135deg, #ffb070, #ff7a3d);
+  color: #1a0f00;
+  font-weight: 600;
+}
+#bhLangPill button:hover:not(.on) {
+  color: #fff;
+}
+@media (max-width: 640px) {
+  #bhLangPill {
+    top: 10px;
+    right: 10px;
+    font-size: 11px;
+  }
+}
+
+/* Toggle rules: default (English) hides .te. Telugu mode hides .en and shows .te. */
+body.lang-en .te {
+  display: none !important;
+}
+body.lang-te .en {
+  display: none !important;
+}
+body.lang-te .te {
+  display: inline;
+}
+body.lang-te [data-i18n]:not(.te):not(.en) {
+  /* JS swaps text via data-i18n */
+}
+
+/* ALERT MODAL SEND ROW */
+.bh-send-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(255, 196, 107, 0.22);
+}
+.bh-send-row a,
+.bh-send-row button {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  padding: 8px 14px;
+  border-radius: 999px;
+  text-decoration: none;
+  background: rgba(140, 180, 90, 0.14);
+  border: 1px solid rgba(140, 180, 90, 0.4);
+  color: #c9e0a0;
+  cursor: pointer;
+  transition:
+    background 0.2s var(--ease),
+    transform 0.2s var(--ease);
+}
+.bh-send-row a:hover,
+.bh-send-row button:hover {
+  background: rgba(140, 180, 90, 0.28);
+  transform: translateY(-1px);
+}
+.bh-send-row .bh-send-note {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  opacity: 0.7;
+  padding: 8px 0;
+  color: #f2d8a8;
+}

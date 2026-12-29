@@ -1,0 +1,214 @@
+<section id="work" aria-labelledby="wTitle" data-testid="workbench">
+  <div class="wrap">
+    <p class="eyebrow rv in"><span class="en">Step 02 · Field details </span><span class="te" lang="te">· పొలం వివరాలు</span></p>
+    <h2 id="wTitle" class="rv in" data-d="1" style="margin-top: 14px">
+      <span class="en">Tell VASUDHA about your field.</span><span class="te te-sub" lang="te">మీ పొలం గురించి వసుధకి చెప్పండి.</span>
+    </h2>
+    <p class="lede rv in" data-d="2" style="margin-top: 18px">
+      <span class="en"
+        >No account needed. The advice is computed on your own device. The place names you search for are saved
+        only on the computer that runs VASUDHA.</span
+      ><span class="te te-sub" lang="te"
+        >సలహా మీ పరికరంలోనే లెక్కించబడుతుంది. మీరు వెతికే ఊరి పేర్లు వసుధ నడుస్తున్న కంప్యూటర్‌లో మాత్రమే భద్రపరచబడతాయి.</span
+      >
+    </p>
+
+    <div class="work-grid">
+      <div>
+        <!-- @include sections/app/district-map.html -->
+        <div class="bh-map-cta">
+          <button
+            type="button"
+            class="wx-icon-btn"
+            id="bhHeatBtn"
+            data-testid="heat-map-btn"
+            data-i18n="heat.btn"
+            data-i18n-en="🌡 Show state climate alerts"
+          >
+            🌡 Show state climate alerts
+          </button>
+          <span class="bh-cache-pill" data-testid="cache-pill"
+            ><span id="bhCacheInfo">Cached archive · 2 villages</span
+            ><button type="button" id="bhCacheClear" data-testid="cache-clear-btn" data-i18n="cache.clear" data-i18n-en="Clear">
+              Clear
+            </button></span
+          >
+        </div>
+        <div id="bhHeatPanel" style="display: none; margin-top: 12px" data-testid="heat-map-panel">
+          <div class="bh-heat-legend" aria-label="Heat map legend">
+            <span><i style="background: #c2512f"></i>Severe · storm/heat</span>
+            <span><i style="background: #e0a352"></i>Warning · rain/wind</span>
+            <span><i style="background: #7cc27f"></i>Calm</span>
+            <span><i style="background: #e3d4b6"></i>No data</span>
+          </div>
+          <div id="bhHeatBody" class="bh-heat-list"></div>
+        </div>
+        <div class="selected-strip" id="selStrip" data-testid="selection-strip"></div>
+        <div class="wx-mini" id="wxMini" data-testid="weather-mini" style="display: none"></div>
+      </div>
+
+      <div class="card-lt rv in" data-d="2">
+        <form id="fForm" novalidate="" autocomplete="off">
+          <div class="field">
+            <label for="fPlace"><span class="en">Selected place </span><span class="te" lang="te">· ఎంచుకున్న ఊరు</span></label>
+            <input
+              class="ctl"
+              id="fPlace"
+              type="text"
+              readonly=""
+              placeholder="Search a place above"
+              data-testid="selected-place"
+            />
+          </div>
+          <div class="row2">
+            <div class="field">
+              <label for="fArea"><span class="en">Plot size </span><span class="te" lang="te">· విస్తీర్ణం</span></label>
+              <input
+                class="ctl"
+                id="fArea"
+                type="number"
+                min="0.1"
+                max="500"
+                step="0.1"
+                value="2"
+                inputmode="decimal"
+                data-testid="field-area"
+              />
+            </div>
+            <div class="field">
+              <label for="fUnit"><span class="en">Unit </span><span class="te" lang="te">· కొలత</span></label>
+              <select class="ctl" id="fUnit" data-testid="field-unit">
+                <option value="ac">Acres · ఎకరాలు</option>
+                <option value="ha">Hectares · హెక్టార్లు</option>
+                <option value="gu">Guntas · గుంటలు</option>
+              </select>
+            </div>
+          </div>
+          <div class="row2">
+            <div class="field">
+              <label for="fSeason"><span class="en">Season </span><span class="te" lang="te">· కాలం</span></label>
+              <select class="ctl" id="fSeason" data-testid="field-season">
+                <option value="kharif">Kharif · ఖరీఫ్ · June–Oct</option>
+                <option value="rabi">Rabi · రబీ · Oct–Feb</option>
+                <option value="summer">Summer · వేసవి · Feb–May</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="fWater"><span class="en">Water source </span><span class="te" lang="te">· నీటి వనరు</span></label>
+              <select class="ctl" id="fWater" data-testid="field-water">
+                <option value="canal">Canal / river · కాలువ</option>
+                <option value="bore">Borewell · బోరు</option>
+                <option value="tank">Tank / lift · చెరువు</option>
+                <option value="rain">Rain-fed only · వర్షాధారం</option>
+              </select>
+            </div>
+          </div>
+          <div class="row2">
+            <div class="field">
+              <label for="fSoil"
+                ><span class="en">Soil (auto-detected, editable) </span><span class="te" lang="te">· నేల</span></label
+              >
+              <select class="ctl" id="fSoil" data-testid="field-soil">
+                <option value="0">Deltaic Alluvial · ఒండ్రు నేల</option>
+                <option value="1">Coastal Sandy Saline · ఇసుక ఉప్పు నేల</option>
+                <option value="2">Black Cotton (Regur) · నల్ల రేగడి</option>
+                <option value="3">Red Sandy Loam · ఎర్ర ఇసుక నేల</option>
+                <option value="4">Red Loamy · ఎర్ర గరప నేల</option>
+                <option value="5">Lateritic Red · లేటరైట్ నేల</option>
+                <option value="6">Mixed Red &amp; Black (Dubba) · కలిపి నేల</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="fGoal"><span class="en">Priority </span><span class="te" lang="te">· ప్రాధాన్యం</span></label>
+              <select class="ctl" id="fGoal" data-testid="field-goal">
+                <option value="income">Maximum income · అధిక ఆదాయం</option>
+                <option value="safe">Lowest risk · తక్కువ నష్టభయం</option>
+                <option value="short">Short duration · తక్కువ కాలం</option>
+                <option value="soil">Soil health · నేల ఆరోగ్యం</option>
+              </select>
+            </div>
+          </div>
+          <div class="row2">
+            <div class="field">
+              <label for="fPrevCrop"
+                ><span class="en">Crop grown here before </span><span class="te" lang="te">· ఇంతకు ముందు వేసిన పంట</span></label
+              >
+              <select class="ctl" id="fPrevCrop" data-testid="field-prev-crop">
+                <option value="">First season here / not sure · మొదటిసారి</option>
+                <option value="Paddy">Paddy · వరి</option>
+                <option value="Cotton">Cotton · ప్రత్తి</option>
+                <option value="Groundnut">Groundnut · వేరుశనగ</option>
+                <option value="Maize">Maize · మొక్కజొన్న</option>
+                <option value="Bengal gram">Bengal gram · శనగ</option>
+                <option value="Red gram">Red gram · కంది</option>
+                <option value="Black gram">Black gram · మినుము</option>
+                <option value="Green gram">Green gram · పెసలు</option>
+                <option value="Chilli">Chilli · మిరప</option>
+                <option value="Turmeric">Turmeric · పసుపు</option>
+                <option value="Sugarcane">Sugarcane · చెరకు</option>
+                <option value="Banana">Banana · అరటి</option>
+                <option value="Mango">Mango · మామిడి</option>
+                <option value="Sunflower">Sunflower · పొద్దుతిరుగుడు</option>
+                <option value="Jowar">Jowar · జొన్న</option>
+                <option value="Bajra">Bajra · సజ్జ</option>
+                <option value="Sesame">Sesame · నువ్వులు</option>
+                <option value="Tobacco">Tobacco · పొగాకు</option>
+                <option value="Coconut">Coconut · కొబ్బరి</option>
+                <option value="Cashew">Cashew · జీడిమామిడి</option>
+                <option value="Oil palm">Oil palm · ఆయిల్ పామ్</option>
+                <option value="Ragi">Ragi · రాగి</option>
+                <option value="Onion">Onion · ఉల్లి</option>
+                <option value="Tomato">Tomato · టమాట</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="fFert"
+                ><span class="en">Fertiliser used before </span><span class="te" lang="te">· వేసిన ఎరువులు</span></label
+              >
+              <select class="ctl" id="fFert" data-testid="field-fert">
+                <option value="none">None used yet · వేయలేదు</option>
+                <option value="organic">Organic only (FYM / compost) · సేంద్రియం మాత్రమే</option>
+                <option value="chemical">Chemical (NPK) only · రసాయనం మాత్రమే</option>
+                <option value="both">Both organic and chemical · రెండూ</option>
+              </select>
+            </div>
+          </div>
+          <p class="err" id="fErr" role="alert" data-testid="form-error"></p>
+          <button class="btn btn-primary btn-wide" id="run" type="submit" data-testid="run-analysis">
+            <span><span class="en">Read the ground and the sky </span><span class="te" lang="te">· నేల, ఆకాశం చదవండి</span></span>
+            <svg class="ar" viewBox="0 0 16 9" aria-hidden="true">
+              <path
+                d="M0 4.5h14M10 1l4 3.5-4 3.5"
+                stroke="currentColor"
+                stroke-width="1.5"
+                fill="none"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              ></path>
+            </svg>
+          </button>
+          <p class="hint">
+            VASUDHA ranks 24 crops against your soil group, season, water reliability, priority — and now your field's own history
+            of crops and fertiliser.
+          </p>
+        </form>
+      </div>
+    </div>
+    <div class="bh-panel" id="bhRecordsPanel" data-testid="records-panel">
+      <div class="sec-head">
+        <div>
+          <p class="eyebrow">Saved field records</p>
+          <h3 style="margin-top: 8px">Your field notebook</h3>
+        </div>
+        <p class="eyebrow num" id="bhRecordsMeta"></p>
+      </div>
+      <p class="hint" id="bhRecordsHint">
+        Run the field reading above, then press “Save field record” to keep the plot, soil and crop history on your account. Saved
+        records can be updated or deleted here and used for PDF reports.
+      </p>
+      <p class="bh-form-err" id="bhRecordsErr" role="alert" aria-live="polite"></p>
+      <p class="bh-form-ok" id="bhRecordsOk" role="status" aria-live="polite"></p>
+      <div class="bh-records-list" id="bhRecordsList" data-testid="records-list"></div>
+    </div>
+  </div>
+</section>

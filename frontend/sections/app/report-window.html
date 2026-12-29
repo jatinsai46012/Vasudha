@@ -1,0 +1,72 @@
+<div
+  class="bh-modal"
+  id="bhReportModal"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="bhReportModalTitle"
+  data-testid="report-email-modal"
+>
+  <div class="bh-modal-card">
+    <button type="button" class="bh-modal-close" data-testid="report-email-modal-close" aria-label="Close">×</button>
+    <h3 id="bhReportModalTitle">Report</h3>
+    <p class="lede">
+      Write a report message about a problem in VASUDHA. VASUDHA sends it to the TeamVasudha team.
+    </p>
+    <form id="bhReportForm" autocomplete="off">
+      <div class="bh-form-row">
+        <label id="bhReportToLabel">To</label>
+        <p class="bh-report-to-name" aria-labelledby="bhReportToLabel" data-testid="report-to-value">TeamVasudha</p>
+      </div>
+      <div class="bh-form-row">
+        <label for="bhReportSubject">Subject (optional)</label>
+        <input
+          type="text"
+          id="bhReportSubject"
+          data-testid="report-subject-input"
+          maxlength="120"
+          placeholder="e.g. Field report for Guntur"
+        />
+      </div>
+      <div class="bh-form-row">
+        <label for="bhReportMessage">Report message</label>
+        <textarea
+          id="bhReportMessage"
+          data-testid="report-message-input"
+          rows="5"
+          maxlength="1500"
+          placeholder="Describe the problem with VASUDHA here."
+          required=""
+        ></textarea>
+      </div>
+      <button type="submit" class="bh-btn-primary" data-testid="report-submit-btn">Send report to TeamVasudha</button>
+      <p class="bh-form-err" id="bhReportErr" data-testid="report-error" role="alert" aria-live="polite"></p>
+      <p class="bh-form-ok" id="bhReportOk" data-testid="report-success" role="status" aria-live="polite"></p>
+    </form>
+    <form id="bhReportSchedForm" class="bh-report-sched" autocomplete="off">
+      <h4 id="bhReportSchedTitle">Automatic report email</h4>
+      <div class="bh-form-row">
+        <label for="bhReportSchedFreq">Send me a report</label>
+        <select id="bhReportSchedFreq" data-testid="report-sched-freq">
+          <option value="off">Off</option>
+          <option value="daily">Every day (morning)</option>
+          <option value="weekly">Every week</option>
+        </select>
+      </div>
+      <div class="bh-form-row" id="bhReportSchedDayRow" hidden="">
+        <label for="bhReportSchedDay">Day of the week</label>
+        <select id="bhReportSchedDay" data-testid="report-sched-day">
+          <option value="0">Monday</option>
+          <option value="1">Tuesday</option>
+          <option value="2">Wednesday</option>
+          <option value="3">Thursday</option>
+          <option value="4">Friday</option>
+          <option value="5">Saturday</option>
+          <option value="6">Sunday</option>
+        </select>
+      </div>
+      <button type="submit" class="bh-btn-primary" data-testid="report-sched-save">Save schedule</button>
+      <p class="bh-form-err" id="bhReportSchedErr" role="alert" aria-live="polite"></p>
+      <p class="bh-form-ok" id="bhReportSchedOk" role="status" aria-live="polite"></p>
+    </form>
+  </div>
+</div>

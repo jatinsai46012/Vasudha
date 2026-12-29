@@ -1,0 +1,1996 @@
+<header id="hero" data-testid="hero" class="lit">
+  <div id="scene" aria-hidden="true">
+    <svg class="defs" aria-hidden="true" focusable="false">
+      <defs>
+        <lineargradient id="gSky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#050a1c"></stop>
+          <stop offset=".26" stop-color="#171f47"></stop>
+          <stop offset=".5" stop-color="#5b3f6b"></stop>
+          <stop offset=".68" stop-color="#c0644f"></stop>
+          <stop offset=".82" stop-color="#ff9d5c"></stop>
+          <stop offset="1" stop-color="#ffdcb8"></stop>
+        </lineargradient>
+        <radialgradient id="gGlow" cx=".5" cy=".5" r=".5">
+          <stop offset="0" stop-color="#ffb070" stop-opacity=".55"></stop>
+          <stop offset=".55" stop-color="#ff9d5c" stop-opacity=".18"></stop>
+          <stop offset="1" stop-color="#ff9d5c" stop-opacity="0"></stop>
+        </radialgradient>
+        <radialgradient id="gSun" cx=".5" cy=".5" r=".5">
+          <stop offset="0" stop-color="#fff6e2"></stop>
+          <stop offset=".34" stop-color="#ffd98f" stop-opacity=".92"></stop>
+          <stop offset=".62" stop-color="#ff9d5c" stop-opacity=".42"></stop>
+          <stop offset="1" stop-color="#ff7a3d" stop-opacity="0"></stop>
+        </radialgradient>
+        <radialgradient id="gDisc" cx=".5" cy=".5" r=".5">
+          <stop offset="0" stop-color="#fff9ea"></stop>
+          <stop offset=".7" stop-color="#fff4dc" stop-opacity=".95"></stop>
+          <stop offset="1" stop-color="#fff0d0" stop-opacity="0"></stop>
+        </radialgradient>
+        <lineargradient id="gH1" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#4b4470"></stop>
+          <stop offset="1" stop-color="#3a3560"></stop>
+        </lineargradient>
+        <lineargradient id="gH2" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#3b4462"></stop>
+          <stop offset="1" stop-color="#2c3550"></stop>
+        </lineargradient>
+        <lineargradient id="gH3" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#2d4a3d"></stop>
+          <stop offset="1" stop-color="#1f3a30"></stop>
+        </lineargradient>
+        <lineargradient id="gField" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#7a9a46"></stop>
+          <stop offset=".45" stop-color="#5f8039"></stop>
+          <stop offset="1" stop-color="#40602c"></stop>
+        </lineargradient>
+        <lineargradient id="gSoil" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#5b3a24"></stop>
+          <stop offset=".35" stop-color="#43291a"></stop>
+          <stop offset="1" stop-color="#22140c"></stop>
+        </lineargradient>
+        <radialgradient id="gRayR" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="580">
+          <stop offset="0" stop-color="#ffe6b8" stop-opacity=".42"></stop>
+          <stop offset=".3" stop-color="#ffe6b8" stop-opacity=".2"></stop>
+          <stop offset="1" stop-color="#ffe6b8" stop-opacity="0"></stop>
+        </radialgradient>
+        <lineargradient id="gWater" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ffd0a0" stop-opacity=".85"></stop>
+          <stop offset="1" stop-color="#7d86a8" stop-opacity=".55"></stop>
+        </lineargradient>
+        <lineargradient id="gReflect" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#ffe0b0" stop-opacity="0"></stop>
+          <stop offset=".5" stop-color="#fff0d0" stop-opacity=".9"></stop>
+          <stop offset="1" stop-color="#ffe0b0" stop-opacity="0"></stop>
+        </lineargradient>
+        <lineargradient id="gHaze" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ffc9a2" stop-opacity="0"></stop>
+          <stop offset=".45" stop-color="#ffd9b4" stop-opacity=".3"></stop>
+          <stop offset="1" stop-color="#ffe0bd" stop-opacity="0"></stop>
+        </lineargradient>
+        <lineargradient id="gCloudFar" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#8f86ad"></stop>
+          <stop offset="1" stop-color="#b59aa6"></stop>
+        </lineargradient>
+        <lineargradient id="gCloudMid" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#b58d97"></stop>
+          <stop offset=".7" stop-color="#dcb3a4"></stop>
+          <stop offset="1" stop-color="#f2cdb2"></stop>
+        </lineargradient>
+        <lineargradient id="gCloudNear" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#e8a98a"></stop>
+          <stop offset=".65" stop-color="#ffc9a2"></stop>
+          <stop offset="1" stop-color="#fff0d6"></stop>
+        </lineargradient>
+        <clippath id="clipSoil"><rect x="0" y="742" width="1600" height="160"></rect></clippath>
+      </defs>
+    </svg>
+
+    <!-- L0 · sky (static paint) -->
+    <svg
+      class="ly"
+      data-p=".03"
+      viewBox="0 0 1600 900"
+      preserveAspectRatio="xMidYMax slice"
+      style="transform: translate3d(0.15px, -0.15px, 0px)"
+    >
+      <rect x="-40" y="0" width="1680" height="900" fill="url(#gSky)"></rect>
+      <ellipse class="skyglow" cx="1108" cy="640" rx="820" ry="280" fill="url(#gGlow)"></ellipse>
+    </svg>
+
+    <!-- L1 · lights: stars, sun, rays -->
+    <svg
+      class="ly"
+      data-p=".06"
+      viewBox="0 0 1600 900"
+      preserveAspectRatio="xMidYMax slice"
+      style="transform: translate3d(0.29px, -0.31px, 0px)"
+    >
+      <g id="stars">
+        <circle cx="1488" cy="132" r="1.7" fill="#fff6e2" class="star" style="animation-delay: -1.26301s; opacity: 0.55"></circle>
+        <circle cx="1112" cy="165" r="0.6" fill="#fff6e2" class="star" style="animation-delay: -3.37281s; opacity: 0.29"></circle>
+        <circle
+          cx="1293"
+          cy="157"
+          r="1.6"
+          fill="#fff6e2"
+          class="star"
+          style="animation-delay: -0.0490683s; opacity: 0.35"
+        ></circle>
+        <circle
+          cx="1280"
+          cy="268"
+          r="1.1"
+          fill="#fff6e2"
+          class="star"
+          style="animation-delay: -0.0593511s; opacity: 0.17"
+        ></circle>
+        <circle cx="1150" cy="250" r="1.5" fill="#fff6e2" class="star" style="animation-delay: -3.1102s; opacity: 0.16"></circle>
+        <circle cx="860" cy="243" r="0.5" fill="#fff6e2" class="star" style="animation-delay: -0.273755s; opacity: 0.24"></circle>
+        <circle cx="1297" cy="242" r="1.1" fill="#fff6e2" class="star" style="animation-delay: -1.60954s; opacity: 0.48"></circle>
+        <circle cx="1567" cy="207" r="1.4" fill="#fff6e2" class="star" style="animation-delay: -3.70281s; opacity: 0.53"></circle>
+        <circle cx="1508" cy="32" r="1.2" fill="#fff6e2" class="star" style="animation-delay: -1.18695s; opacity: 0.54"></circle>
+        <circle
+          cx="1280"
+          cy="17"
+          r="0.7"
+          fill="#fff6e2"
+          class="star"
+          style="animation-delay: -0.0789977s; opacity: 0.15"
+        ></circle>
+        <circle cx="1484" cy="32" r="0.8" fill="#fff6e2" class="star" style="animation-delay: -3.60288s; opacity: 0.11"></circle>
+        <circle cx="209" cy="253" r="1.6" fill="#fff6e2" class="star" style="animation-delay: -1.02198s; opacity: 0.4"></circle>
+        <circle cx="988" cy="151" r="1.1" fill="#fff6e2" class="star" style="animation-delay: -3.48363s; opacity: 0.13"></circle>
+        <circle cx="63" cy="218" r="0.7" fill="#fff6e2" class="star" style="animation-delay: -3.3724s; opacity: 0.28"></circle>
+        <circle cx="971" cy="236" r="1.0" fill="#fff6e2" class="star" style="animation-delay: -1.96143s; opacity: 0.5"></circle>
+        <circle cx="722" cy="239" r="1.2" fill="#fff6e2" class="star" style="animation-delay: -3.22956s; opacity: 0.16"></circle>
+        <circle
+          cx="1599"
+          cy="265"
+          r="1.4"
+          fill="#fff6e2"
+          class="star"
+          style="animation-delay: -0.389364s; opacity: 0.58"
+        ></circle>
+        <circle cx="591" cy="127" r="0.7" fill="#fff6e2" class="star" style="animation-delay: -1.95791s; opacity: 0.19"></circle>
+        <circle
+          cx="1145"
+          cy="161"
+          r="0.5"
+          fill="#fff6e2"
+          class="star"
+          style="animation-delay: -0.821969s; opacity: 0.11"
+        ></circle>
+        <circle cx="94" cy="37" r="0.6" fill="#fff6e2" class="star" style="animation-delay: -2.38108s; opacity: 0.22"></circle>
+        <circle cx="220" cy="215" r="1.3" fill="#fff6e2" class="star" style="animation-delay: -0.738683s; opacity: 0.26"></circle>
+        <circle cx="1496" cy="117" r="0.8" fill="#fff6e2" class="star" style="animation-delay: -2.53947s; opacity: 0.37"></circle>
+        <circle cx="382" cy="295" r="0.5" fill="#fff6e2" class="star" style="animation-delay: -0.492967s; opacity: 0.27"></circle>
+        <circle cx="972" cy="163" r="1.6" fill="#fff6e2" class="star" style="animation-delay: -3.86235s; opacity: 0.24"></circle>
+        <circle cx="146" cy="153" r="1.0" fill="#fff6e2" class="star" style="animation-delay: -0.696633s; opacity: 0.23"></circle>
+        <circle cx="1100" cy="136" r="1.0" fill="#fff6e2" class="star" style="animation-delay: -2.19153s; opacity: 0.56"></circle>
+        <circle cx="709" cy="234" r="1.5" fill="#fff6e2" class="star" style="animation-delay: -1.09696s; opacity: 0.53"></circle>
+        <circle cx="1058" cy="5" r="0.8" fill="#fff6e2" class="star" style="animation-delay: -0.567985s; opacity: 0.53"></circle>
+        <circle cx="775" cy="148" r="1.5" fill="#fff6e2" class="star" style="animation-delay: -0.575266s; opacity: 0.34"></circle>
+        <circle cx="459" cy="196" r="1.3" fill="#fff6e2" class="star" style="animation-delay: -1.89969s; opacity: 0.43"></circle>
+        <circle cx="155" cy="112" r="1.4" fill="#fff6e2" class="star" style="animation-delay: -0.29217s; opacity: 0.33"></circle>
+        <circle cx="367" cy="119" r="1.5" fill="#fff6e2" class="star" style="animation-delay: -1.8018s; opacity: 0.45"></circle>
+        <circle cx="968" cy="70" r="1.5" fill="#fff6e2" class="star" style="animation-delay: -0.818754s; opacity: 0.43"></circle>
+        <circle cx="730" cy="215" r="0.6" fill="#fff6e2" class="star" style="animation-delay: -3.12351s; opacity: 0.11"></circle>
+        <circle cx="976" cy="54" r="1.7" fill="#fff6e2" class="star" style="animation-delay: -1.126s; opacity: 0.42"></circle>
+        <circle cx="1182" cy="253" r="1.7" fill="#fff6e2" class="star" style="animation-delay: -1.37923s; opacity: 0.21"></circle>
+        <circle cx="1556" cy="177" r="1.6" fill="#fff6e2" class="star" style="animation-delay: -3.83634s; opacity: 0.21"></circle>
+        <circle cx="1283" cy="135" r="1.3" fill="#fff6e2" class="star" style="animation-delay: -1.06365s; opacity: 0.43"></circle>
+        <circle cx="381" cy="149" r="1.0" fill="#fff6e2" class="star" style="animation-delay: -3.38089s; opacity: 0.21"></circle>
+        <circle cx="565" cy="73" r="0.6" fill="#fff6e2" class="star" style="animation-delay: -1.40472s; opacity: 0.13"></circle>
+        <circle cx="852" cy="54" r="1.4" fill="#fff6e2" class="star" style="animation-delay: -1.14234s; opacity: 0.29"></circle>
+        <circle cx="542" cy="269" r="1.0" fill="#fff6e2" class="star" style="animation-delay: -1.54156s; opacity: 0.43"></circle>
+        <circle cx="66" cy="156" r="0.7" fill="#fff6e2" class="star" style="animation-delay: -0.449388s; opacity: 0.1"></circle>
+        <circle cx="52" cy="288" r="1.4" fill="#fff6e2" class="star" style="animation-delay: -0.409071s; opacity: 0.46"></circle>
+        <circle cx="755" cy="213" r="1.3" fill="#fff6e2" class="star" style="animation-delay: -0.254668s; opacity: 0.35"></circle>
+        <circle cx="5" cy="165" r="1.4" fill="#fff6e2" class="star" style="animation-delay: -1.79001s; opacity: 0.34"></circle>
+      </g>
+      <g class="sunrise">
+        <g transform="translate(1108 566)">
+          <g class="ray-grp" opacity=".6">
+            <g class="ray" style="animation-delay: 0s"><path d="M0 0L-540 -290 -520 -336Z" fill="url(#gRayR)"></path></g>
+            <g class="ray" style="animation-delay: -2s"><path d="M0 0L-580 -60 -578 -120Z" fill="url(#gRayR)"></path></g>
+            <g class="ray" style="animation-delay: -4s"><path d="M0 0L-330 -470 -280 -490Z" fill="url(#gRayR)"></path></g>
+            <g class="ray" style="animation-delay: -6s"><path d="M0 0L330 -450 380 -420Z" fill="url(#gRayR)"></path></g>
+            <g class="ray" style="animation-delay: -3s"><path d="M0 0L540 -170 550 -110Z" fill="url(#gRayR)"></path></g>
+            <g class="ray" style="animation-delay: -7.5s"><path d="M0 0L60 -560 110 -550Z" fill="url(#gRayR)"></path></g>
+          </g>
+        </g>
+        <circle class="sun-core" cx="1108" cy="566" r="258" fill="url(#gSun)"></circle>
+        <circle cx="1108" cy="566" r="78" fill="url(#gDisc)"></circle>
+      </g>
+    </svg>
+
+    <!-- L2 · far clouds + far hills -->
+    <svg
+      class="ly"
+      data-p=".12"
+      viewBox="0 0 1600 900"
+      preserveAspectRatio="xMidYMax slice"
+      style="transform: translate3d(0.58px, -0.61px, 0px)"
+    >
+      <g opacity=".5">
+        <g transform="translate(0 90)">
+          <g class="cloud" style="--dx: 180px; animation-duration: 190s">
+            <path
+              d="M120 176c26-30 74-30 96-4 16-22 62-26 82 2 30-4 50 14 48 34H96c-6-14 4-28 24-32Z"
+              fill="url(#gCloudFar)"
+              opacity=".55"
+            ></path>
+            <path
+              d="M760 132c22-26 62-26 80-4 14-18 52-22 68 2 26-4 42 12 40 28H740c-4-12 4-24 20-26Z"
+              fill="url(#gCloudFar)"
+              opacity=".46"
+            ></path>
+            <path
+              d="M1240 150c18-22 54-22 70-4 12-16 46-18 60 2 22-4 36 10 34 24h-176c-4-10 4-20 12-22Z"
+              fill="url(#gCloudFar)"
+              opacity=".4"
+            ></path>
+          </g>
+        </g>
+      </g>
+      <path
+        d="M-40 620C140 548 300 566 452 604c150 38 268 8 392-26 132-36 268-22 402 22 112 36 268 32 394 6V760H-40Z"
+        fill="url(#gH1)"
+        opacity=".85"
+      ></path>
+    </svg>
+
+    <!-- L3 · mid clouds, haze, mid hills -->
+    <svg
+      class="ly"
+      data-p=".2"
+      viewBox="0 0 1600 900"
+      preserveAspectRatio="xMidYMax slice"
+      style="transform: translate3d(0.97px, -1.02px, 0px)"
+    >
+      <g opacity=".82">
+        <g transform="translate(0 70)">
+          <g class="cloud" style="--dx: -260px; animation-duration: 120s">
+            <path
+              d="M300 250c34-42 98-42 126-6 22-30 82-34 108 2 40-6 66 18 62 46H266c-8-20 6-38 34-42Z"
+              fill="url(#gCloudMid)"
+              opacity=".62"
+            ></path>
+            <path
+              d="M1020 216c30-36 86-36 110-4 20-26 72-30 94 2 34-6 58 16 54 40h-300c-6-18 6-34 42-38Z"
+              fill="url(#gCloudMid)"
+              opacity=".58"
+            ></path>
+          </g>
+        </g>
+      </g>
+      <rect class="haze" x="-140" y="500" width="1900" height="78" fill="url(#gHaze)"></rect>
+      <rect
+        class="haze"
+        style="animation-duration: 24s; animation-delay: -8s"
+        x="-140"
+        y="574"
+        width="1900"
+        height="64"
+        fill="url(#gHaze)"
+        opacity=".8"
+      ></rect>
+      <path
+        d="M-40 664C120 606 262 618 400 648c162 34 292 4 428-28 140-32 274-14 386 34 88 38 244 30 466 4V780H-40Z"
+        fill="url(#gH2)"
+        opacity=".9"
+      ></path>
+    </svg>
+
+    <!-- L4 · near clouds, ridge, hut, treeline, cart, water -->
+    <svg
+      class="ly"
+      data-p=".3"
+      viewBox="0 0 1600 900"
+      preserveAspectRatio="xMidYMax slice"
+      style="transform: translate3d(1.45px, -1.53px, 0px)"
+    >
+      <g class="cloud" style="--dx: -420px; animation-duration: 78s">
+        <path
+          d="M560 352c40-50 116-50 148-8 26-36 98-40 128 2 48-8 78 22 74 54H516c-10-24 8-44 44-48Z"
+          fill="url(#gCloudNear)"
+          opacity=".55"
+        ></path>
+      </g>
+      <path
+        d="M-40 700C110 660 250 672 386 694c168 26 302 2 448-22 148-24 288-6 396 40 78 32 244 22 450-4V800H-40Z"
+        fill="url(#gH3)"
+      ></path>
+      <!-- hut with lamp + smoke -->
+      <g transform="translate(1250 708) scale(.85)">
+        <path d="M-16 0v-18h32v18z" fill="#182130"></path>
+        <path d="M-22 -18l22-16 22 16z" fill="#232e48"></path>
+        <path d="M-4 0v-10h8v10z" fill="#ffb060" class="lamp"></path>
+        <path d="M10 -30v-6h4v6z" fill="#182130"></path>
+        <g transform="translate(12 -37)">
+          <circle class="smoke" r="3" fill="#cdbfb3"></circle>
+          <circle class="smoke" r="3" fill="#cdbfb3" style="animation-delay: -1.8s"></circle>
+          <circle class="smoke" r="3" fill="#cdbfb3" style="animation-delay: -3.6s"></circle>
+        </g>
+      </g>
+      <g id="treeline">
+        <g transform="translate(2 706) scale(0.46)">
+          <g class="stalk" style="--a1: -0.8deg; --a2: 0.8deg; animation-duration: 6.1s; animation-delay: -0.01s">
+            <path d="M0 0v-18" stroke="#0e2214" stroke-width="3"></path>
+            <ellipse cx="0" cy="-25" rx="12" ry="14" fill="#12291a"></ellipse>
+            <ellipse cx="-7" cy="-18" rx="9" ry="9" fill="#16321f"></ellipse>
+            <path d="M6 -33c5 3 7 8 6 13" stroke="#3d5e27" stroke-width="1.6" fill="none" opacity=".7"></path>
+          </g>
+        </g>
+        <g transform="translate(51 711) scale(0.52)">
+          <g class="stalk" style="--a1: -0.8deg; --a2: 0.8deg; animation-duration: 6.1s; animation-delay: -0.16s">
+            <path d="M0 0v-18" stroke="#0e2214" stroke-width="3"></path>
+            <ellipse cx="0" cy="-25" rx="12" ry="14" fill="#12291a"></ellipse>
+            <ellipse cx="-7" cy="-18" rx="9" ry="9" fill="#16321f"></ellipse>
+            <path d="M6 -33c5 3 7 8 6 13" stroke="#3d5e27" stroke-width="1.6" fill="none" opacity=".7"></path>
+          </g>
+        </g>
+        <g transform="translate(129 712) scale(0.53)">
+          <g class="stalk" style="--a1: -0.8deg; --a2: 0.8deg; animation-duration: 6.5s; animation-delay: -0.4s">
+            <path d="M0 0v-18" stroke="#0e2214" stroke-width="3"></path>
+            <ellipse cx="0" cy="-25" rx="12" ry="14" fill="#12291a"></ellipse>
+            <ellipse cx="-7" cy="-18" rx="9" ry="9" fill="#16321f"></ellipse>
+            <path d="M6 -33c5 3 7 8 6 13" stroke="#3d5e27" stroke-width="1.6" fill="none" opacity=".7"></path>
+          </g>
+        </g>
+        <g transform="translate(193 709) scale(0.44)">
+          <g class="stalk" style="--a1: -0.8deg; --a2: 0.8deg; animation-duration: 7.7s; animation-delay: -0.6s">
+            <path d="M0 0v-18" stroke="#0e2214" stroke-width="3"></path>
+            <ellipse cx="0" cy="-25" rx="12" ry="14" fill="#12291a"></ellipse>
+            <ellipse cx="-7" cy="-18" rx="9" ry="9" fill="#16321f"></ellipse>
+            <path d="M6 -33c5 3 7 8 6 13" stroke="#3d5e27" stroke-width="1.6" fill="none" opacity=".7"></path>
+          </g>
+        </g>
+        <g transform="translate(252 703) scale(0.51)">
+          <g class="stalk" style="--a1: -0.8deg; --a2: 0.8deg; animation-duration: 7s; animation-delay: -0.79s">
+            <path d="M0 0v-18" stroke="#0e2214" stroke-width="3"></path>
+            <ellipse cx="0" cy="-25" rx="12" ry="14" fill="#12291a"></ellipse>
+            <ellipse cx="-7" cy="-18" rx="9" ry="9" fill="#16321f"></ellipse>
+            <path d="M6 -33c5 3 7 8 6 13" stroke="#3d5e27" stroke-width="1.6" fill="none" opacity=".7"></path>
+          </g>
+        </g>
+        <g transform="translate(309 700) scale(0.57)">
+          <g class="stalk" style="--a1: -0.8deg; --a2: 0.8deg; animation-duration: 5.5s; animation-delay: -0.96s">
+            <path d="M0 0v-18" stroke="#0e2214" stroke-width="3"></path>
+            <ellipse cx="0" cy="-25" rx="12" ry="14" fill="#12291a"></ellipse>
+            <ellipse cx="-7" cy="-18" rx="9" ry="9" fill="#16321f"></ellipse>
+            <path d="M6 -33c5 3 7 8 6 13" stroke="#3d5e27" stroke-width="1.6" fill="none" opacity=".7"></path>
+          </g>
+        </g>
+        <g transform="translate(370 701) scale(0.74)">
+          <g class="stalk" style="--a1: -0.8deg; --a2: 0.8deg; animation-duration: 6.5s; animation-delay: -1.16s">
+            <path d="M0 0v-18" stroke="#0e2214" stroke-width="3"></path>
+            <ellipse cx="0" cy="-25" rx="12" ry="14" fill="#12291a"></ellipse>
+            <ellipse cx="-7" cy="-18" rx="9" ry="9" fill="#16321f"></ellipse>
+            <path d="M6 -33c5 3 7 8 6 13" stroke="#3d5e27" stroke-width="1.6" fill="none" opacity=".7"></path>
+          </g>
+        </g>
+        <g transform="translate(438 706) scale(0.58)">
+          <g class="stalk" style="--a1: -0.8deg; --a2: 0.8deg; animation-duration: 5.6s; animation-delay: -1.37s">
+            <path d="M0 0v-18" stroke="#0e2214" stroke-width="3"></path>
+            <ellipse cx="0" cy="-25" rx="12" ry="14" fill="#12291a"></ellipse>
+            <ellipse cx="-7" cy="-18" rx="9" ry="9" fill="#16321f"></ellipse>
+            <path d="M6 -33c5 3 7 8 6 13" stroke="#3d5e27" stroke-width="1.6" fill="none" opacity=".7"></path>
+          </g>
+        </g>
+        <g transform="translate(495 711) scale(0.72)">
+          <g class="stalk" style="--a1: -0.8deg; --a2: 0.8deg; animation-duration: 6.3s; animation-delay: -1.55s">
+            <path d="M0 0v-18" stroke="#0e2214" stroke-width="3"></path>
+            <ellipse cx="0" cy="-25" rx="12" ry="14" fill="#12291a"></ellipse>
+            <ellipse cx="-7" cy="-18" rx="9" ry="9" fill="#16321f"></ellipse>
+            <path d="M6 -33c5 3 7 8 6 13" stroke="#3d5e27" stroke-width="1.6" fill="none" opacity=".7"></path>
+          </g>
+        </g>
+        <g transform="translate(565 712) scale(0.72)">
+          <g class="stalk" style="--a1: -0.8deg; --a2: 0.8deg; animation-duration: 6.6s; animation-delay: -1.76s">
+            <path d="M0 0v-18" stroke="#0e2214" stroke-width="3"></path>
+            <ellipse cx="0" cy="-25" rx="12" ry="14" fill="#12291a"></ellipse>
+            <ellipse cx="-7" cy="-18" rx="9" ry="9" fill="#16321f"></ellipse>
+            <path d="M6 -33c5 3 7 8 6 13" stroke="#3d5e27" stroke-width="1.6" fill="none" opacity=".7"></path>
+          </g>
+        </g>
+        <g transform="translate(616 708) scale(0.48)">
+          <g class="stalk" style="--a1: -0.8deg; --a2: 0.8deg; animation-duration: 7.8s; animation-delay: -1.92s">
+            <path d="M0 0v-18" stroke="#0e2214" stroke-width="3"></path>
+            <ellipse cx="0" cy="-25" rx="12" ry="14" fill="#12291a"></ellipse>
+            <ellipse cx="-7" cy="-18" rx="9" ry="9" fill="#16321f"></ellipse>
+            <path d="M6 -33c5 3 7 8 6 13" stroke="#3d5e27" stroke-width="1.6" fill="none" opacity=".7"></path>
+          </g>
+        </g>
+        <g transform="translate(696 703) scale(0.53)">
+          <g class="stalk" style="--a1: -0.8deg; --a2: 0.8deg; animation-duration: 5.4s; animation-delay: -2.17s">
+            <path d="M0 0v-18" stroke="#0e2214" stroke-width="3"></path>
+            <ellipse cx="0" cy="-25" rx="12" ry="14" fill="#12291a"></ellipse>
+            <ellipse cx="-7" cy="-18" rx="9" ry="9" fill="#16321f"></ellipse>
+            <path d="M6 -33c5 3 7 8 6 13" stroke="#3d5e27" stroke-width="1.6" fill="none" opacity=".7"></path>
+          </g>
+        </g>
+        <g transform="translate(759 700) scale(0.57)">
+          <g class="stalk" style="--a1: -0.8deg; --a2: 0.8deg; animation-duration: 5.3s; animation-delay: -2.37s">
+            <path d="M0 0v-18" stroke="#0e2214" stroke-width="3"></path>
+            <ellipse cx="0" cy="-25" rx="12" ry="14" fill="#12291a"></ellipse>
+            <ellipse cx="-7" cy="-18" rx="9" ry="9" fill="#16321f"></ellipse>
+            <path d="M6 -33c5 3 7 8 6 13" stroke="#3d5e27" stroke-width="1.6" fill="none" opacity=".7"></path>
+          </g>
+        </g>
+        <g transform="translate(821 701) scale(0.62)">
+          <g class="stalk" style="--a1: -0.8deg; --a2: 0.8deg; animation-duration: 6.5s; animation-delay: -2.57s">
+            <path d="M0 0v-18" stroke="#0e2214" stroke-width="3"></path>
+            <ellipse cx="0" cy="-25" rx="12" ry="14" fill="#12291a"></ellipse>
+            <ellipse cx="-7" cy="-18" rx="9" ry="9" fill="#16321f"></ellipse>
+            <path d="M6 -33c5 3 7 8 6 13" stroke="#3d5e27" stroke-width="1.6" fill="none" opacity=".7"></path>
+          </g>
+        </g>
+        <g transform="translate(878 706) scale(0.61)">
+          <g class="stalk" style="--a1: -0.8deg; --a2: 0.8deg; animation-duration: 6.6s; animation-delay: -2.74s">
+            <path d="M0 0v-18" stroke="#0e2214" stroke-width="3"></path>
+            <ellipse cx="0" cy="-25" rx="12" ry="14" fill="#12291a"></ellipse>
+            <ellipse cx="-7" cy="-18" rx="9" ry="9" fill="#16321f"></ellipse>
+            <path d="M6 -33c5 3 7 8 6 13" stroke="#3d5e27" stroke-width="1.6" fill="none" opacity=".7"></path>
+          </g>
+        </g>
+        <g transform="translate(946 711) scale(0.47)">
+          <g class="stalk" style="--a1: -0.8deg; --a2: 0.8deg; animation-duration: 7.8s; animation-delay: -2.95s">
+            <path d="M0 0v-18" stroke="#0e2214" stroke-width="3"></path>
+            <ellipse cx="0" cy="-25" rx="12" ry="14" fill="#12291a"></ellipse>
+            <ellipse cx="-7" cy="-18" rx="9" ry="9" fill="#16321f"></ellipse>
+            <path d="M6 -33c5 3 7 8 6 13" stroke="#3d5e27" stroke-width="1.6" fill="none" opacity=".7"></path>
+          </g>
+        </g>
+        <g transform="translate(993 712) scale(0.57)">
+          <g class="stalk" style="--a1: -0.8deg; --a2: 0.8deg; animation-duration: 7.3s; animation-delay: -3.1s">
+            <path d="M0 0v-18" stroke="#0e2214" stroke-width="3"></path>
+            <ellipse cx="0" cy="-25" rx="12" ry="14" fill="#12291a"></ellipse>
+            <ellipse cx="-7" cy="-18" rx="9" ry="9" fill="#16321f"></ellipse>
+            <path d="M6 -33c5 3 7 8 6 13" stroke="#3d5e27" stroke-width="1.6" fill="none" opacity=".7"></path>
+          </g>
+        </g>
+        <g transform="translate(1062 708) scale(0.48)">
+          <g class="stalk" style="--a1: -0.8deg; --a2: 0.8deg; animation-duration: 5.9s; animation-delay: -3.32s">
+            <path d="M0 0v-18" stroke="#0e2214" stroke-width="3"></path>
+            <ellipse cx="0" cy="-25" rx="12" ry="14" fill="#12291a"></ellipse>
+            <ellipse cx="-7" cy="-18" rx="9" ry="9" fill="#16321f"></ellipse>
+            <path d="M6 -33c5 3 7 8 6 13" stroke="#3d5e27" stroke-width="1.6" fill="none" opacity=".7"></path>
+          </g>
+        </g>
+        <g transform="translate(1132 703) scale(0.55)">
+          <g class="stalk" style="--a1: -0.8deg; --a2: 0.8deg; animation-duration: 5.7s; animation-delay: -3.54s">
+            <path d="M0 0v-18" stroke="#0e2214" stroke-width="3"></path>
+            <ellipse cx="0" cy="-25" rx="12" ry="14" fill="#12291a"></ellipse>
+            <ellipse cx="-7" cy="-18" rx="9" ry="9" fill="#16321f"></ellipse>
+            <path d="M6 -33c5 3 7 8 6 13" stroke="#3d5e27" stroke-width="1.6" fill="none" opacity=".7"></path>
+          </g>
+        </g>
+        <g transform="translate(1181 700) scale(0.75)">
+          <g class="stalk" style="--a1: -0.8deg; --a2: 0.8deg; animation-duration: 7.5s; animation-delay: -3.69s">
+            <path d="M0 0v-18" stroke="#0e2214" stroke-width="3"></path>
+            <ellipse cx="0" cy="-25" rx="12" ry="14" fill="#12291a"></ellipse>
+            <ellipse cx="-7" cy="-18" rx="9" ry="9" fill="#16321f"></ellipse>
+            <path d="M6 -33c5 3 7 8 6 13" stroke="#3d5e27" stroke-width="1.6" fill="none" opacity=".7"></path>
+          </g>
+        </g>
+        <g transform="translate(1255 701) scale(0.52)">
+          <g class="stalk" style="--a1: -0.8deg; --a2: 0.8deg; animation-duration: 5.2s; animation-delay: -3.92s">
+            <path d="M0 0v-18" stroke="#0e2214" stroke-width="3"></path>
+            <ellipse cx="0" cy="-25" rx="12" ry="14" fill="#12291a"></ellipse>
+            <ellipse cx="-7" cy="-18" rx="9" ry="9" fill="#16321f"></ellipse>
+            <path d="M6 -33c5 3 7 8 6 13" stroke="#3d5e27" stroke-width="1.6" fill="none" opacity=".7"></path>
+          </g>
+        </g>
+        <g transform="translate(1316 706) scale(0.71)">
+          <g class="stalk" style="--a1: -0.8deg; --a2: 0.8deg; animation-duration: 5.9s; animation-delay: -4.11s">
+            <path d="M0 0v-18" stroke="#0e2214" stroke-width="3"></path>
+            <ellipse cx="0" cy="-25" rx="12" ry="14" fill="#12291a"></ellipse>
+            <ellipse cx="-7" cy="-18" rx="9" ry="9" fill="#16321f"></ellipse>
+            <path d="M6 -33c5 3 7 8 6 13" stroke="#3d5e27" stroke-width="1.6" fill="none" opacity=".7"></path>
+          </g>
+        </g>
+        <g transform="translate(1391 711) scale(0.77)">
+          <g class="stalk" style="--a1: -0.8deg; --a2: 0.8deg; animation-duration: 6.8s; animation-delay: -4.35s">
+            <path d="M0 0v-18" stroke="#0e2214" stroke-width="3"></path>
+            <ellipse cx="0" cy="-25" rx="12" ry="14" fill="#12291a"></ellipse>
+            <ellipse cx="-7" cy="-18" rx="9" ry="9" fill="#16321f"></ellipse>
+            <path d="M6 -33c5 3 7 8 6 13" stroke="#3d5e27" stroke-width="1.6" fill="none" opacity=".7"></path>
+          </g>
+        </g>
+        <g transform="translate(1432 712) scale(0.60)">
+          <g class="stalk" style="--a1: -0.8deg; --a2: 0.8deg; animation-duration: 6.1s; animation-delay: -4.47s">
+            <path d="M0 0v-18" stroke="#0e2214" stroke-width="3"></path>
+            <ellipse cx="0" cy="-25" rx="12" ry="14" fill="#12291a"></ellipse>
+            <ellipse cx="-7" cy="-18" rx="9" ry="9" fill="#16321f"></ellipse>
+            <path d="M6 -33c5 3 7 8 6 13" stroke="#3d5e27" stroke-width="1.6" fill="none" opacity=".7"></path>
+          </g>
+        </g>
+        <g transform="translate(1495 708) scale(0.47)">
+          <g class="stalk" style="--a1: -0.8deg; --a2: 0.8deg; animation-duration: 6.8s; animation-delay: -4.67s">
+            <path d="M0 0v-18" stroke="#0e2214" stroke-width="3"></path>
+            <ellipse cx="0" cy="-25" rx="12" ry="14" fill="#12291a"></ellipse>
+            <ellipse cx="-7" cy="-18" rx="9" ry="9" fill="#16321f"></ellipse>
+            <path d="M6 -33c5 3 7 8 6 13" stroke="#3d5e27" stroke-width="1.6" fill="none" opacity=".7"></path>
+          </g>
+        </g>
+        <g transform="translate(1564 703) scale(0.42)">
+          <g class="stalk" style="--a1: -0.8deg; --a2: 0.8deg; animation-duration: 7.3s; animation-delay: -4.89s">
+            <path d="M0 0v-18" stroke="#0e2214" stroke-width="3"></path>
+            <ellipse cx="0" cy="-25" rx="12" ry="14" fill="#12291a"></ellipse>
+            <ellipse cx="-7" cy="-18" rx="9" ry="9" fill="#16321f"></ellipse>
+            <path d="M6 -33c5 3 7 8 6 13" stroke="#3d5e27" stroke-width="1.6" fill="none" opacity=".7"></path>
+          </g>
+        </g>
+      </g>
+      <!-- bullock cart silhouette on the ridge -->
+      <g transform="translate(0 716) scale(.6)">
+        <g class="cart">
+          <g fill="#141a2c" stroke="#141a2c" stroke-linecap="round">
+            <g transform="translate(-42 -14)">
+              <g class="ox-leg" style="animation-delay: 0s"><path d="M0 0v14" stroke-width="3.2"></path></g>
+            </g>
+            <g transform="translate(-36 -14)">
+              <g class="ox-leg" style="animation-delay: -0.75s"><path d="M0 0v14" stroke-width="3.2"></path></g>
+            </g>
+            <g transform="translate(-20 -14)">
+              <g class="ox-leg" style="animation-delay: -0.4s"><path d="M0 0v14" stroke-width="3.2"></path></g>
+            </g>
+            <g transform="translate(-14 -14)">
+              <g class="ox-leg" style="animation-delay: -1.1s"><path d="M0 0v14" stroke-width="3.2"></path></g>
+            </g>
+            <ellipse cx="-30" cy="-22" rx="22" ry="11" stroke="none"></ellipse>
+            <path d="M-52 -26c0-6 4-8 4-8" stroke-width="3"></path>
+            <g transform="translate(-50 -30)">
+              <g class="ox-head">
+                <path d="M0 0l-12 4 2 9 11-3z" stroke="none"></path>
+                <path d="M-6 0c-4-8-2-14 4-16M-2 0c-1-9 3-14 8-14" fill="none" stroke-width="1.8"></path>
+                <path d="M-11 12l-2 6" stroke-width="1.6"></path>
+              </g>
+            </g>
+            <path d="M-26 -30L0 -26" stroke-width="2.4" fill="none"></path>
+            <path d="M2 -34h36l6 12h-46z" stroke="none"></path>
+            <circle cx="18" cy="-42" r="4.6" stroke="none"></circle>
+            <path d="M13 -38h11l-2 6h-8z" stroke="none"></path>
+            <g transform="translate(24 -16)">
+              <g class="wheel">
+                <circle r="14" fill="none" stroke-width="3"></circle>
+                <path d="M-14 0h28M0 -14v28M-10 -10l20 20M-10 10l20-20" stroke-width="1.6"></path>
+                <circle r="2.4" stroke="none"></circle>
+              </g>
+            </g>
+          </g>
+        </g>
+      </g>
+      <!-- water with sun reflection -->
+      <path d="M-40 742C240 730 520 736 760 748c220 10 500 4 880-12v34H-40Z" fill="url(#gWater)" opacity=".5"></path>
+      <rect class="shim" x="1050" y="737" width="116" height="30" fill="url(#gReflect)" opacity=".5"></rect>
+      <g stroke="#ffe6c4" stroke-width="1.2" fill="none" opacity=".38">
+        <path class="ripple" d="M960 746h300"></path>
+        <path class="ripple" d="M1000 752h230" style="animation-delay: -2.3s"></path>
+        <path class="ripple" d="M1040 758h170" style="animation-delay: -4.6s"></path>
+      </g>
+    </svg>
+
+    <!-- L5 · field, crops, farmers -->
+    <svg
+      class="ly"
+      data-p=".46"
+      viewBox="0 0 1600 900"
+      preserveAspectRatio="xMidYMax slice"
+      style="transform: translate3d(2.22px, -2.35px, 0px)"
+    >
+      <path d="M-40 754C260 742 560 748 880 760c240 10 520 4 800-14v170H-40Z" fill="url(#gField)"></path>
+      <g id="rows" opacity=".5">
+        <path d="M-60 758C300 745 900 767 1660 742" fill="none" stroke="#3d5e27" stroke-width="0.8" opacity="0.20"></path>
+        <path d="M-60 758C300 745 900 767 1660 742" fill="none" stroke="#3d5e27" stroke-width="1.0" opacity="0.22"></path>
+        <path d="M-60 760C300 747 900 769 1660 744" fill="none" stroke="#3d5e27" stroke-width="1.1" opacity="0.24"></path>
+        <path d="M-60 761C300 748 900 770 1660 745" fill="none" stroke="#3d5e27" stroke-width="1.3" opacity="0.26"></path>
+        <path d="M-60 764C300 751 900 773 1660 748" fill="none" stroke="#3d5e27" stroke-width="1.5" opacity="0.28"></path>
+        <path d="M-60 768C300 755 900 777 1660 752" fill="none" stroke="#3d5e27" stroke-width="1.6" opacity="0.29"></path>
+        <path d="M-60 772C300 759 900 781 1660 756" fill="none" stroke="#3d5e27" stroke-width="1.8" opacity="0.31"></path>
+        <path d="M-60 777C300 764 900 786 1660 761" fill="none" stroke="#3d5e27" stroke-width="2.0" opacity="0.33"></path>
+        <path d="M-60 782C300 769 900 791 1660 766" fill="none" stroke="#3d5e27" stroke-width="2.1" opacity="0.35"></path>
+        <path d="M-60 789C300 776 900 798 1660 773" fill="none" stroke="#3d5e27" stroke-width="2.3" opacity="0.37"></path>
+        <path d="M-60 796C300 783 900 805 1660 780" fill="none" stroke="#3d5e27" stroke-width="2.5" opacity="0.39"></path>
+        <path d="M-60 804C300 791 900 813 1660 788" fill="none" stroke="#3d5e27" stroke-width="2.7" opacity="0.41"></path>
+        <path d="M-60 813C300 800 900 822 1660 797" fill="none" stroke="#3d5e27" stroke-width="2.8" opacity="0.43"></path>
+        <path d="M-60 823C300 810 900 832 1660 807" fill="none" stroke="#3d5e27" stroke-width="3.0" opacity="0.45"></path>
+        <path d="M-60 833C300 820 900 842 1660 817" fill="none" stroke="#3d5e27" stroke-width="3.2" opacity="0.47"></path>
+        <path d="M-60 844C300 831 900 853 1660 828" fill="none" stroke="#3d5e27" stroke-width="3.3" opacity="0.48"></path>
+        <path d="M-60 856C300 843 900 865 1660 840" fill="none" stroke="#3d5e27" stroke-width="3.5" opacity="0.50"></path>
+        <path d="M-60 868C300 855 900 877 1660 852" fill="none" stroke="#3d5e27" stroke-width="3.7" opacity="0.52"></path>
+        <path d="M-60 882C300 869 900 891 1660 866" fill="none" stroke="#3d5e27" stroke-width="3.8" opacity="0.54"></path>
+        <path d="M-60 896C300 883 900 905 1660 880" fill="none" stroke="#3d5e27" stroke-width="4.0" opacity="0.56"></path>
+      </g>
+      <g opacity=".45">
+        <path d="M-40 784C300 772 700 780 1620 764" fill="none" stroke="#2f4a22" stroke-width="2.4"></path>
+        <path d="M-40 806C340 792 760 802 1620 784" fill="none" stroke="#2f4a22" stroke-width="2"></path>
+      </g>
+      <!-- distant walker carrying a pot -->
+      <g transform="translate(0 776) scale(.62)">
+        <g class="walker">
+          <g class="wbob">
+            <g fill="#1c1a2f" stroke="#1c1a2f" stroke-linecap="round" stroke-linejoin="round">
+              <ellipse cx="2" cy="1" rx="14" ry="2.6" opacity=".35" stroke="none"></ellipse>
+              <g transform="translate(-2 -30)">
+                <g class="w-legb"><path d="M0 0l-3 15-5 15" stroke-width="5.6" fill="none"></path></g>
+              </g>
+              <g transform="translate(2 -30)">
+                <g class="w-legf"><path d="M0 0l3 15 5 15" stroke-width="5.6" fill="none"></path></g>
+              </g>
+              <path d="M-9 -30l2-24h14l2 24z" stroke="none"></path>
+              <path d="M-9 -30l-3 14h24l-3-14z" stroke="none" opacity=".9"></path>
+              <g transform="translate(4 -52)">
+                <g class="w-arm"><path d="M0 0l5 22" stroke-width="4.6" fill="none"></path></g>
+              </g>
+              <path d="M-4 -52c-8-4-10-14-4-22" stroke-width="4.4" fill="none"></path>
+              <circle cx="0" cy="-62" r="7" stroke="none"></circle>
+              <path d="M-7 -70h14v-3h-14z" stroke="none"></path>
+              <ellipse cx="0" cy="-80" rx="10" ry="8" stroke="none"></ellipse>
+              <path d="M-11 -84h22" stroke-width="2.6"></path>
+            </g>
+          </g>
+        </g>
+      </g>
+      <g id="crops" class="gusty">
+        <g transform="translate(-30 792) scale(0.55)">
+          <g
+            class="grown"
+            style="
+              animation-delay:
+                0s,
+                -0.03s;
+              --a1: -1.4deg;
+              --a2: 1.9deg;
+            "
+          >
+            <path d="M0 0v-12" stroke="#6aa84f" stroke-width="2.4" stroke-linecap="round"></path>
+            <path d="M0 -8c-6-1-9-5-9-10 5 0 9 4 9 10Z" fill="#8fb056"></path>
+          </g>
+        </g>
+        <g transform="translate(43 807) scale(0.71)">
+          <g
+            class="grown"
+            style="
+              animation-delay:
+                0.14s,
+                -0.23s;
+              --a1: -1.9deg;
+              --a2: 2.4deg;
+            "
+          >
+            <path d="M0 0v-12" stroke="#6aa84f" stroke-width="2.4" stroke-linecap="round"></path>
+            <path d="M0 -8c-6-1-9-5-9-10 5 0 9 4 9 10Z" fill="#8fb056"></path>
+          </g>
+        </g>
+        <g transform="translate(84 820) scale(0.87)">
+          <g
+            class="grown"
+            style="
+              animation-delay:
+                0.28s,
+                -0.34s;
+              --a1: -2.4deg;
+              --a2: 1.4deg;
+            "
+          >
+            <path d="M0 0v-30" stroke="#5f9b43" stroke-width="2.6" stroke-linecap="round"></path>
+            <path d="M0 -16c-10-2-15-8-15-16 9 0 15 7 15 16Z" fill="#6aa84f"></path>
+            <path d="M0 -22c10-2 14-8 14-15-9 0-14 6-14 15Z" fill="#8fb056"></path>
+          </g>
+        </g>
+        <g transform="translate(158 799) scale(1.03)">
+          <g
+            class="grown"
+            style="
+              animation-delay:
+                0.42s,
+                -0.54s;
+              --a1: -1.4deg;
+              --a2: 1.9deg;
+            "
+          >
+            <path d="M0 0v-30" stroke="#5f9b43" stroke-width="2.6" stroke-linecap="round"></path>
+            <path d="M0 -16c-10-2-15-8-15-16 9 0 15 7 15 16Z" fill="#6aa84f"></path>
+            <path d="M0 -22c10-2 14-8 14-15-9 0-14 6-14 15Z" fill="#8fb056"></path>
+          </g>
+        </g>
+        <g transform="translate(199 805) scale(0.55)">
+          <g
+            class="grown"
+            style="
+              animation-delay:
+                0.57s,
+                -0.65s;
+              --a1: -1.9deg;
+              --a2: 2.4deg;
+            "
+          >
+            <path d="M0 0v-30" stroke="#5f9b43" stroke-width="2.6" stroke-linecap="round"></path>
+            <path d="M0 -16c-10-2-15-8-15-16 9 0 15 7 15 16Z" fill="#6aa84f"></path>
+            <path d="M0 -22c10-2 14-8 14-15-9 0-14 6-14 15Z" fill="#8fb056"></path>
+          </g>
+        </g>
+        <g transform="translate(272 809) scale(0.71)">
+          <g
+            class="grown"
+            style="
+              animation-delay:
+                0.21s,
+                -0.85s;
+              --a1: -2.4deg;
+              --a2: 1.4deg;
+            "
+          >
+            <path d="M0 0v-44" stroke="#7f9c3e" stroke-width="2.6" stroke-linecap="round"></path>
+            <path d="M0 -24c-11-2-16-9-16-17 10 0 16 7 16 17Z" fill="#8aa347"></path>
+            <path d="M0 -30c11-2 15-9 15-16-10 0-15 7-15 16Z" fill="#9cb155"></path>
+            <path d="M0 -44c7-4 9-12 6-20-6 4-8 12-6 20Z" fill="#e8c46a"></path>
+            <path d="M0 -44c-7-4-9-12-6-20 6 4 8 12 6 20Z" fill="#d9b25a"></path>
+          </g>
+        </g>
+        <g transform="translate(313 785) scale(0.87)">
+          <g
+            class="grown"
+            style="
+              animation-delay:
+                0.35s,
+                -0.97s;
+              --a1: -1.4deg;
+              --a2: 1.9deg;
+            "
+          >
+            <path d="M0 0v-44" stroke="#7f9c3e" stroke-width="2.6" stroke-linecap="round"></path>
+            <path d="M0 -24c-11-2-16-9-16-17 10 0 16 7 16 17Z" fill="#8aa347"></path>
+            <path d="M0 -30c11-2 15-9 15-16-10 0-15 7-15 16Z" fill="#9cb155"></path>
+            <path d="M0 -44c7-4 9-12 6-20-6 4-8 12-6 20Z" fill="#e8c46a"></path>
+            <path d="M0 -44c-7-4-9-12-6-20 6 4 8 12 6 20Z" fill="#d9b25a"></path>
+          </g>
+        </g>
+        <g transform="translate(387 794) scale(1.03)">
+          <g
+            class="grown"
+            style="
+              animation-delay:
+                0.49s,
+                -1.17s;
+              --a1: -1.9deg;
+              --a2: 2.4deg;
+            "
+          >
+            <path d="M0 0v-44" stroke="#7f9c3e" stroke-width="2.6" stroke-linecap="round"></path>
+            <path d="M0 -24c-11-2-16-9-16-17 10 0 16 7 16 17Z" fill="#8aa347"></path>
+            <path d="M0 -30c11-2 15-9 15-16-10 0-15 7-15 16Z" fill="#9cb155"></path>
+            <path d="M0 -44c7-4 9-12 6-20-6 4-8 12-6 20Z" fill="#e8c46a"></path>
+            <path d="M0 -44c-7-4-9-12-6-20 6 4 8 12 6 20Z" fill="#d9b25a"></path>
+          </g>
+        </g>
+        <g transform="translate(428 807) scale(0.55)">
+          <g
+            class="grown"
+            style="
+              animation-delay:
+                0.63s,
+                -1.28s;
+              --a1: -2.4deg;
+              --a2: 1.4deg;
+            "
+          >
+            <path d="M0 0v-44" stroke="#7f9c3e" stroke-width="2.6" stroke-linecap="round"></path>
+            <path d="M0 -24c-11-2-16-9-16-17 10 0 16 7 16 17Z" fill="#8aa347"></path>
+            <path d="M0 -30c11-2 15-9 15-16-10 0-15 7-15 16Z" fill="#9cb155"></path>
+            <path d="M0 -44c7-4 9-12 6-20-6 4-8 12-6 20Z" fill="#e8c46a"></path>
+            <path d="M0 -44c-7-4-9-12-6-20 6 4 8 12 6 20Z" fill="#d9b25a"></path>
+          </g>
+        </g>
+        <g transform="translate(501 792) scale(0.71)">
+          <g
+            class="grown"
+            style="
+              animation-delay:
+                0.77s,
+                -1.48s;
+              --a1: -1.4deg;
+              --a2: 1.9deg;
+            "
+          >
+            <path d="M0 0v-12" stroke="#6aa84f" stroke-width="2.4" stroke-linecap="round"></path>
+            <path d="M0 -8c-6-1-9-5-9-10 5 0 9 4 9 10Z" fill="#8fb056"></path>
+          </g>
+        </g>
+        <g transform="translate(542 807) scale(0.87)">
+          <g
+            class="grown"
+            style="
+              animation-delay:
+                0.41s,
+                -1.59s;
+              --a1: -1.9deg;
+              --a2: 2.4deg;
+            "
+          >
+            <path d="M0 0v-12" stroke="#6aa84f" stroke-width="2.4" stroke-linecap="round"></path>
+            <path d="M0 -8c-6-1-9-5-9-10 5 0 9 4 9 10Z" fill="#8fb056"></path>
+          </g>
+        </g>
+        <g transform="translate(616 820) scale(1.03)">
+          <g
+            class="grown"
+            style="
+              animation-delay:
+                0.56s,
+                -1.8s;
+              --a1: -2.4deg;
+              --a2: 1.4deg;
+            "
+          >
+            <path d="M0 0v-30" stroke="#5f9b43" stroke-width="2.6" stroke-linecap="round"></path>
+            <path d="M0 -16c-10-2-15-8-15-16 9 0 15 7 15 16Z" fill="#6aa84f"></path>
+            <path d="M0 -22c10-2 14-8 14-15-9 0-14 6-14 15Z" fill="#8fb056"></path>
+          </g>
+        </g>
+        <g transform="translate(657 799) scale(0.55)">
+          <g
+            class="grown"
+            style="
+              animation-delay:
+                0.7s,
+                -1.91s;
+              --a1: -1.4deg;
+              --a2: 1.9deg;
+            "
+          >
+            <path d="M0 0v-30" stroke="#5f9b43" stroke-width="2.6" stroke-linecap="round"></path>
+            <path d="M0 -16c-10-2-15-8-15-16 9 0 15 7 15 16Z" fill="#6aa84f"></path>
+            <path d="M0 -22c10-2 14-8 14-15-9 0-14 6-14 15Z" fill="#8fb056"></path>
+          </g>
+        </g>
+        <g transform="translate(730 805) scale(0.71)">
+          <g
+            class="grown"
+            style="
+              animation-delay:
+                0.84s,
+                -2.11s;
+              --a1: -1.9deg;
+              --a2: 2.4deg;
+            "
+          >
+            <path d="M0 0v-30" stroke="#5f9b43" stroke-width="2.6" stroke-linecap="round"></path>
+            <path d="M0 -16c-10-2-15-8-15-16 9 0 15 7 15 16Z" fill="#6aa84f"></path>
+            <path d="M0 -22c10-2 14-8 14-15-9 0-14 6-14 15Z" fill="#8fb056"></path>
+          </g>
+        </g>
+        <g transform="translate(771 809) scale(0.87)">
+          <g
+            class="grown"
+            style="
+              animation-delay:
+                0.98s,
+                -2.22s;
+              --a1: -2.4deg;
+              --a2: 1.4deg;
+            "
+          >
+            <path d="M0 0v-44" stroke="#7f9c3e" stroke-width="2.6" stroke-linecap="round"></path>
+            <path d="M0 -24c-11-2-16-9-16-17 10 0 16 7 16 17Z" fill="#8aa347"></path>
+            <path d="M0 -30c11-2 15-9 15-16-10 0-15 7-15 16Z" fill="#9cb155"></path>
+            <path d="M0 -44c7-4 9-12 6-20-6 4-8 12-6 20Z" fill="#e8c46a"></path>
+            <path d="M0 -44c-7-4-9-12-6-20 6 4 8 12 6 20Z" fill="#d9b25a"></path>
+          </g>
+        </g>
+        <g transform="translate(845 785) scale(1.03)">
+          <g
+            class="grown"
+            style="
+              animation-delay:
+                0.62s,
+                -2.42s;
+              --a1: -1.4deg;
+              --a2: 1.9deg;
+            "
+          >
+            <path d="M0 0v-44" stroke="#7f9c3e" stroke-width="2.6" stroke-linecap="round"></path>
+            <path d="M0 -24c-11-2-16-9-16-17 10 0 16 7 16 17Z" fill="#8aa347"></path>
+            <path d="M0 -30c11-2 15-9 15-16-10 0-15 7-15 16Z" fill="#9cb155"></path>
+            <path d="M0 -44c7-4 9-12 6-20-6 4-8 12-6 20Z" fill="#e8c46a"></path>
+            <path d="M0 -44c-7-4-9-12-6-20 6 4 8 12 6 20Z" fill="#d9b25a"></path>
+          </g>
+        </g>
+        <g transform="translate(886 794) scale(0.55)">
+          <g
+            class="grown"
+            style="
+              animation-delay:
+                0.76s,
+                -2.54s;
+              --a1: -1.9deg;
+              --a2: 2.4deg;
+            "
+          >
+            <path d="M0 0v-44" stroke="#7f9c3e" stroke-width="2.6" stroke-linecap="round"></path>
+            <path d="M0 -24c-11-2-16-9-16-17 10 0 16 7 16 17Z" fill="#8aa347"></path>
+            <path d="M0 -30c11-2 15-9 15-16-10 0-15 7-15 16Z" fill="#9cb155"></path>
+            <path d="M0 -44c7-4 9-12 6-20-6 4-8 12-6 20Z" fill="#e8c46a"></path>
+            <path d="M0 -44c-7-4-9-12-6-20 6 4 8 12 6 20Z" fill="#d9b25a"></path>
+          </g>
+        </g>
+        <g transform="translate(959 807) scale(0.71)">
+          <g
+            class="grown"
+            style="
+              animation-delay:
+                0.9s,
+                -2.74s;
+              --a1: -2.4deg;
+              --a2: 1.4deg;
+            "
+          >
+            <path d="M0 0v-44" stroke="#7f9c3e" stroke-width="2.6" stroke-linecap="round"></path>
+            <path d="M0 -24c-11-2-16-9-16-17 10 0 16 7 16 17Z" fill="#8aa347"></path>
+            <path d="M0 -30c11-2 15-9 15-16-10 0-15 7-15 16Z" fill="#9cb155"></path>
+            <path d="M0 -44c7-4 9-12 6-20-6 4-8 12-6 20Z" fill="#e8c46a"></path>
+            <path d="M0 -44c-7-4-9-12-6-20 6 4 8 12 6 20Z" fill="#d9b25a"></path>
+          </g>
+        </g>
+        <g transform="translate(1000 792) scale(0.87)">
+          <g
+            class="grown"
+            style="
+              animation-delay:
+                1.04s,
+                -2.85s;
+              --a1: -1.4deg;
+              --a2: 1.9deg;
+            "
+          >
+            <path d="M0 0v-12" stroke="#6aa84f" stroke-width="2.4" stroke-linecap="round"></path>
+            <path d="M0 -8c-6-1-9-5-9-10 5 0 9 4 9 10Z" fill="#8fb056"></path>
+          </g>
+        </g>
+        <g transform="translate(1074 807) scale(1.03)">
+          <g
+            class="grown"
+            style="
+              animation-delay:
+                1.19s,
+                -3.05s;
+              --a1: -1.9deg;
+              --a2: 2.4deg;
+            "
+          >
+            <path d="M0 0v-12" stroke="#6aa84f" stroke-width="2.4" stroke-linecap="round"></path>
+            <path d="M0 -8c-6-1-9-5-9-10 5 0 9 4 9 10Z" fill="#8fb056"></path>
+          </g>
+        </g>
+        <g transform="translate(1115 820) scale(0.55)">
+          <g
+            class="grown"
+            style="
+              animation-delay:
+                0.83s,
+                -3.16s;
+              --a1: -2.4deg;
+              --a2: 1.4deg;
+            "
+          >
+            <path d="M0 0v-30" stroke="#5f9b43" stroke-width="2.6" stroke-linecap="round"></path>
+            <path d="M0 -16c-10-2-15-8-15-16 9 0 15 7 15 16Z" fill="#6aa84f"></path>
+            <path d="M0 -22c10-2 14-8 14-15-9 0-14 6-14 15Z" fill="#8fb056"></path>
+          </g>
+        </g>
+        <g transform="translate(1188 799) scale(0.71)">
+          <g
+            class="grown"
+            style="
+              animation-delay:
+                0.97s,
+                -3.36s;
+              --a1: -1.4deg;
+              --a2: 1.9deg;
+            "
+          >
+            <path d="M0 0v-30" stroke="#5f9b43" stroke-width="2.6" stroke-linecap="round"></path>
+            <path d="M0 -16c-10-2-15-8-15-16 9 0 15 7 15 16Z" fill="#6aa84f"></path>
+            <path d="M0 -22c10-2 14-8 14-15-9 0-14 6-14 15Z" fill="#8fb056"></path>
+          </g>
+        </g>
+        <g transform="translate(1229 804) scale(0.87)">
+          <g
+            class="grown"
+            style="
+              animation-delay:
+                1.11s,
+                -3.48s;
+              --a1: -1.9deg;
+              --a2: 2.4deg;
+            "
+          >
+            <path d="M0 0v-30" stroke="#5f9b43" stroke-width="2.6" stroke-linecap="round"></path>
+            <path d="M0 -16c-10-2-15-8-15-16 9 0 15 7 15 16Z" fill="#6aa84f"></path>
+            <path d="M0 -22c10-2 14-8 14-15-9 0-14 6-14 15Z" fill="#8fb056"></path>
+          </g>
+        </g>
+        <g transform="translate(1303 809) scale(1.03)">
+          <g
+            class="grown"
+            style="
+              animation-delay:
+                1.25s,
+                -3.68s;
+              --a1: -2.4deg;
+              --a2: 1.4deg;
+            "
+          >
+            <path d="M0 0v-44" stroke="#7f9c3e" stroke-width="2.6" stroke-linecap="round"></path>
+            <path d="M0 -24c-11-2-16-9-16-17 10 0 16 7 16 17Z" fill="#8aa347"></path>
+            <path d="M0 -30c11-2 15-9 15-16-10 0-15 7-15 16Z" fill="#9cb155"></path>
+            <path d="M0 -44c7-4 9-12 6-20-6 4-8 12-6 20Z" fill="#e8c46a"></path>
+            <path d="M0 -44c-7-4-9-12-6-20 6 4 8 12 6 20Z" fill="#d9b25a"></path>
+          </g>
+        </g>
+        <g transform="translate(1344 785) scale(0.55)">
+          <g
+            class="grown"
+            style="
+              animation-delay:
+                1.39s,
+                -3.79s;
+              --a1: -1.4deg;
+              --a2: 1.9deg;
+            "
+          >
+            <path d="M0 0v-44" stroke="#7f9c3e" stroke-width="2.6" stroke-linecap="round"></path>
+            <path d="M0 -24c-11-2-16-9-16-17 10 0 16 7 16 17Z" fill="#8aa347"></path>
+            <path d="M0 -30c11-2 15-9 15-16-10 0-15 7-15 16Z" fill="#9cb155"></path>
+            <path d="M0 -44c7-4 9-12 6-20-6 4-8 12-6 20Z" fill="#e8c46a"></path>
+            <path d="M0 -44c-7-4-9-12-6-20 6 4 8 12 6 20Z" fill="#d9b25a"></path>
+          </g>
+        </g>
+        <g transform="translate(1417 794) scale(0.71)">
+          <g
+            class="grown"
+            style="
+              animation-delay:
+                1.03s,
+                -3.99s;
+              --a1: -1.9deg;
+              --a2: 2.4deg;
+            "
+          >
+            <path d="M0 0v-44" stroke="#7f9c3e" stroke-width="2.6" stroke-linecap="round"></path>
+            <path d="M0 -24c-11-2-16-9-16-17 10 0 16 7 16 17Z" fill="#8aa347"></path>
+            <path d="M0 -30c11-2 15-9 15-16-10 0-15 7-15 16Z" fill="#9cb155"></path>
+            <path d="M0 -44c7-4 9-12 6-20-6 4-8 12-6 20Z" fill="#e8c46a"></path>
+            <path d="M0 -44c-7-4-9-12-6-20 6 4 8 12 6 20Z" fill="#d9b25a"></path>
+          </g>
+        </g>
+        <g transform="translate(1458 807) scale(0.87)">
+          <g
+            class="grown"
+            style="
+              animation-delay:
+                1.18s,
+                -4.1s;
+              --a1: -2.4deg;
+              --a2: 1.4deg;
+            "
+          >
+            <path d="M0 0v-44" stroke="#7f9c3e" stroke-width="2.6" stroke-linecap="round"></path>
+            <path d="M0 -24c-11-2-16-9-16-17 10 0 16 7 16 17Z" fill="#8aa347"></path>
+            <path d="M0 -30c11-2 15-9 15-16-10 0-15 7-15 16Z" fill="#9cb155"></path>
+            <path d="M0 -44c7-4 9-12 6-20-6 4-8 12-6 20Z" fill="#e8c46a"></path>
+            <path d="M0 -44c-7-4-9-12-6-20 6 4 8 12 6 20Z" fill="#d9b25a"></path>
+          </g>
+        </g>
+        <g transform="translate(1532 792) scale(1.03)">
+          <g
+            class="grown"
+            style="
+              animation-delay:
+                1.32s,
+                -4.3s;
+              --a1: -1.4deg;
+              --a2: 1.9deg;
+            "
+          >
+            <path d="M0 0v-12" stroke="#6aa84f" stroke-width="2.4" stroke-linecap="round"></path>
+            <path d="M0 -8c-6-1-9-5-9-10 5 0 9 4 9 10Z" fill="#8fb056"></path>
+          </g>
+        </g>
+        <g transform="translate(1573 807) scale(0.55)">
+          <g
+            class="grown"
+            style="
+              animation-delay:
+                1.46s,
+                -4.42s;
+              --a1: -1.9deg;
+              --a2: 2.4deg;
+            "
+          >
+            <path d="M0 0v-12" stroke="#6aa84f" stroke-width="2.4" stroke-linecap="round"></path>
+            <path d="M0 -8c-6-1-9-5-9-10 5 0 9 4 9 10Z" fill="#8fb056"></path>
+          </g>
+        </g>
+        <g transform="translate(1646 820) scale(0.71)">
+          <g
+            class="grown"
+            style="
+              animation-delay:
+                1.6s,
+                -4.62s;
+              --a1: -2.4deg;
+              --a2: 1.4deg;
+            "
+          >
+            <path d="M0 0v-30" stroke="#5f9b43" stroke-width="2.6" stroke-linecap="round"></path>
+            <path d="M0 -16c-10-2-15-8-15-16 9 0 15 7 15 16Z" fill="#6aa84f"></path>
+            <path d="M0 -22c10-2 14-8 14-15-9 0-14 6-14 15Z" fill="#8fb056"></path>
+          </g>
+        </g>
+      </g>
+      <!-- main farmer · hoeing cycle -->
+      <g transform="translate(700 806) scale(1.05)">
+        <g class="farmer">
+          <ellipse cx="6" cy="1" rx="30" ry="5" fill="#1a0f08" opacity=".35"></ellipse>
+          <path
+            d="M-3 -30L-9 -15-16 0"
+            stroke="#2c3550"
+            stroke-width="7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            fill="none"
+          ></path>
+          <path d="M-21 0h13" stroke="#1d2436" stroke-width="5" stroke-linecap="round"></path>
+          <path
+            d="M4 -30L10 -16 14 0"
+            stroke="#3b4462"
+            stroke-width="7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            fill="none"
+          ></path>
+          <path d="M10 0h13" stroke="#242c42" stroke-width="5" stroke-linecap="round"></path>
+          <g transform="translate(0 -30)">
+            <g class="f-body">
+              <path d="M-12 -28c2-8 24-8 26 0l3 28c-11 4-22 4-32 0Z" fill="#e6e1d2"></path>
+              <path d="M-13 -12h29l1 8c-11 4-21 4-31 0Z" fill="#c2512f" opacity=".92"></path>
+              <path d="M-11 -24c-8 5-11 13-10 22" stroke="#e6e1d2" stroke-width="6" stroke-linecap="round" fill="none"></path>
+              <circle cx="1" cy="-38" r="9.4" fill="#8a5a33"></circle>
+              <path d="M-4 -44c4-3 9-3 12 1" stroke="#ffd9b0" stroke-width="1.3" fill="none" opacity=".7"></path>
+              <path d="M-14 -41c6-9 24-9 30 0 3 3 1 5-4 4-9-2-16-2-23 1-4 1-6-2-3-5Z" fill="#e8c46a"></path>
+              <path d="M-17 -39h35c2 3-1 5-6 5h-24c-5 0-7-2-5-5Z" fill="#d9b25a"></path>
+              <g transform="translate(10 -24)">
+                <g class="f-arm">
+                  <path d="M-18 2c4 10 12 18 22 22" stroke="#d6d0bf" stroke-width="5.4" stroke-linecap="round" fill="none"></path>
+                  <path d="M0 0c6 8 10 16 12 24" stroke="#e6e1d2" stroke-width="6" stroke-linecap="round" fill="none"></path>
+                  <path d="M-6 8L30 50" stroke="#6b4326" stroke-width="3.4" stroke-linecap="round"></path>
+                  <path d="M28 48l15-3-3 13z" fill="#9aa0aa"></path>
+                </g>
+              </g>
+            </g>
+          </g>
+        </g>
+      </g>
+      <g id="lDust">
+        <circle
+          cx="729"
+          cy="805"
+          r="3.7"
+          fill="#c9a373"
+          opacity="0"
+          class="dust"
+          style="--dx2: -32.33336238607376px; animation-delay: 0.08s"
+        ></circle>
+        <circle
+          cx="737"
+          cy="806"
+          r="2.5"
+          fill="#c9a373"
+          opacity="0"
+          class="dust"
+          style="--dx2: -31.585121134304252px; animation-delay: 0.11s"
+        ></circle>
+        <circle
+          cx="723"
+          cy="806"
+          r="4.9"
+          fill="#c9a373"
+          opacity="0"
+          class="dust"
+          style="--dx2: -48.34229733366309px; animation-delay: 0.03s"
+        ></circle>
+        <circle
+          cx="723"
+          cy="806"
+          r="4.9"
+          fill="#c9a373"
+          opacity="0"
+          class="dust"
+          style="--dx2: -14.046842551522852px; animation-delay: 0.1s"
+        ></circle>
+        <circle
+          cx="726"
+          cy="805"
+          r="5.3"
+          fill="#c9a373"
+          opacity="0"
+          class="dust"
+          style="--dx2: -26.70262740624742px; animation-delay: 0.14s"
+        ></circle>
+        <circle
+          cx="735"
+          cy="805"
+          r="5.3"
+          fill="#c9a373"
+          opacity="0"
+          class="dust"
+          style="--dx2: -34.849501265634686px; animation-delay: 0.14s"
+        ></circle>
+        <circle
+          cx="725"
+          cy="806"
+          r="5.1"
+          fill="#c9a373"
+          opacity="0"
+          class="dust"
+          style="--dx2: -26.889306894343918px; animation-delay: 0s"
+        ></circle>
+      </g>
+    </svg>
+
+    <!-- L6 · soil cross-section -->
+    <svg
+      class="ly"
+      data-p=".68"
+      viewBox="0 0 1600 900"
+      preserveAspectRatio="xMidYMax slice"
+      style="transform: translate3d(3.29px, -3.48px, 0px)"
+    >
+      <g clip-path="url(#clipSoil)">
+        <path d="M-40 800C200 786 520 796 900 806c240 6 500 0 740-14v130H-40Z" fill="url(#gSoil)"></path>
+        <g opacity=".5">
+          <path
+            d="M-40 838C260 828 640 838 1620 822"
+            fill="none"
+            stroke="#6b4326"
+            stroke-width="1.6"
+            stroke-dasharray="14 9"
+          ></path>
+          <path
+            d="M-40 866C300 856 700 866 1620 848"
+            fill="none"
+            stroke="#8a5a33"
+            stroke-width="1.2"
+            stroke-dasharray="8 12"
+          ></path>
+        </g>
+        <g id="roots">
+          <path
+            d="M-5 812c-3 12 2 18-1 30M-5 816c5 6 7 13 6 22M-5 816c-6 7-8 14-7 24"
+            fill="none"
+            stroke="#8a5a33"
+            stroke-width="1.1"
+            stroke-linecap="round"
+            opacity=".3"
+            class="root"
+            style="animation-delay: 1s"
+          ></path>
+          <path
+            d="M98 812c-3 12 2 18-1 30M98 816c5 6 7 13 6 22M98 816c-6 7-8 14-7 24"
+            fill="none"
+            stroke="#8a5a33"
+            stroke-width="1.1"
+            stroke-linecap="round"
+            opacity=".3"
+            class="root"
+            style="animation-delay: 1.12s"
+          ></path>
+          <path
+            d="M211 812c-3 12 2 18-1 30M211 816c5 6 7 13 6 22M211 816c-6 7-8 14-7 24"
+            fill="none"
+            stroke="#8a5a33"
+            stroke-width="1.1"
+            stroke-linecap="round"
+            opacity=".3"
+            class="root"
+            style="animation-delay: 1.24s"
+          ></path>
+          <path
+            d="M314 812c-3 12 2 18-1 30M314 816c5 6 7 13 6 22M314 816c-6 7-8 14-7 24"
+            fill="none"
+            stroke="#8a5a33"
+            stroke-width="1.1"
+            stroke-linecap="round"
+            opacity=".3"
+            class="root"
+            style="animation-delay: 1.36s"
+          ></path>
+          <path
+            d="M397 812c-3 12 2 18-1 30M397 816c5 6 7 13 6 22M397 816c-6 7-8 14-7 24"
+            fill="none"
+            stroke="#8a5a33"
+            stroke-width="1.1"
+            stroke-linecap="round"
+            opacity=".3"
+            class="root"
+            style="animation-delay: 1.48s"
+          ></path>
+          <path
+            d="M515 812c-3 12 2 18-1 30M515 816c5 6 7 13 6 22M515 816c-6 7-8 14-7 24"
+            fill="none"
+            stroke="#8a5a33"
+            stroke-width="1.1"
+            stroke-linecap="round"
+            opacity=".3"
+            class="root"
+            style="animation-delay: 1.6s"
+          ></path>
+          <path
+            d="M600 812c-3 12 2 18-1 30M600 816c5 6 7 13 6 22M600 816c-6 7-8 14-7 24"
+            fill="none"
+            stroke="#8a5a33"
+            stroke-width="1.1"
+            stroke-linecap="round"
+            opacity=".3"
+            class="root"
+            style="animation-delay: 1.72s"
+          ></path>
+          <path
+            d="M722 812c-3 12 2 18-1 30M722 816c5 6 7 13 6 22M722 816c-6 7-8 14-7 24"
+            fill="none"
+            stroke="#8a5a33"
+            stroke-width="1.1"
+            stroke-linecap="round"
+            opacity=".3"
+            class="root"
+            style="animation-delay: 1.84s"
+          ></path>
+          <path
+            d="M807 812c-3 12 2 18-1 30M807 816c5 6 7 13 6 22M807 816c-6 7-8 14-7 24"
+            fill="none"
+            stroke="#8a5a33"
+            stroke-width="1.1"
+            stroke-linecap="round"
+            opacity=".3"
+            class="root"
+            style="animation-delay: 1.96s"
+          ></path>
+          <path
+            d="M907 812c-3 12 2 18-1 30M907 816c5 6 7 13 6 22M907 816c-6 7-8 14-7 24"
+            fill="none"
+            stroke="#8a5a33"
+            stroke-width="1.1"
+            stroke-linecap="round"
+            opacity=".3"
+            class="root"
+            style="animation-delay: 2.08s"
+          ></path>
+          <path
+            d="M1020 812c-3 12 2 18-1 30M1020 816c5 6 7 13 6 22M1020 816c-6 7-8 14-7 24"
+            fill="none"
+            stroke="#8a5a33"
+            stroke-width="1.1"
+            stroke-linecap="round"
+            opacity=".3"
+            class="root"
+            style="animation-delay: 2.2s"
+          ></path>
+          <path
+            d="M1124 812c-3 12 2 18-1 30M1124 816c5 6 7 13 6 22M1124 816c-6 7-8 14-7 24"
+            fill="none"
+            stroke="#8a5a33"
+            stroke-width="1.1"
+            stroke-linecap="round"
+            opacity=".3"
+            class="root"
+            style="animation-delay: 2.32s"
+          ></path>
+          <path
+            d="M1220 812c-3 12 2 18-1 30M1220 816c5 6 7 13 6 22M1220 816c-6 7-8 14-7 24"
+            fill="none"
+            stroke="#8a5a33"
+            stroke-width="1.1"
+            stroke-linecap="round"
+            opacity=".3"
+            class="root"
+            style="animation-delay: 2.44s"
+          ></path>
+          <path
+            d="M1325 812c-3 12 2 18-1 30M1325 816c5 6 7 13 6 22M1325 816c-6 7-8 14-7 24"
+            fill="none"
+            stroke="#8a5a33"
+            stroke-width="1.1"
+            stroke-linecap="round"
+            opacity=".3"
+            class="root"
+            style="animation-delay: 2.56s"
+          ></path>
+          <path
+            d="M1442 812c-3 12 2 18-1 30M1442 816c5 6 7 13 6 22M1442 816c-6 7-8 14-7 24"
+            fill="none"
+            stroke="#8a5a33"
+            stroke-width="1.1"
+            stroke-linecap="round"
+            opacity=".3"
+            class="root"
+            style="animation-delay: 2.68s"
+          ></path>
+          <path
+            d="M1547 812c-3 12 2 18-1 30M1547 816c5 6 7 13 6 22M1547 816c-6 7-8 14-7 24"
+            fill="none"
+            stroke="#8a5a33"
+            stroke-width="1.1"
+            stroke-linecap="round"
+            opacity=".3"
+            class="root"
+            style="animation-delay: 2.8s"
+          ></path>
+        </g>
+        <g id="clods">
+          <ellipse cx="165" cy="825" rx="6.1" ry="5.1" fill="#3a2417" opacity="0.41"></ellipse>
+          <ellipse cx="660" cy="883" rx="6.9" ry="4.2" fill="#6b4326" opacity="0.53"></ellipse>
+          <ellipse cx="1096" cy="863" rx="6.9" ry="4.7" fill="#3a2417" opacity="0.57"></ellipse>
+          <ellipse cx="538" cy="814" rx="5.3" ry="3.6" fill="#3a2417" opacity="0.32"></ellipse>
+          <ellipse cx="722" cy="845" rx="6.9" ry="2.6" fill="#6b4326" opacity="0.35"></ellipse>
+          <ellipse cx="971" cy="851" rx="9.1" ry="4.8" fill="#3a2417" opacity="0.64"></ellipse>
+          <ellipse cx="702" cy="854" rx="7.6" ry="3.9" fill="#6b4326" opacity="0.49"></ellipse>
+          <ellipse cx="1183" cy="820" rx="5.1" ry="5.4" fill="#6b4326" opacity="0.55"></ellipse>
+          <ellipse cx="459" cy="814" rx="3.3" ry="3.7" fill="#6b4326" opacity="0.52"></ellipse>
+          <ellipse cx="1214" cy="856" rx="7.0" ry="5.6" fill="#3a2417" opacity="0.54"></ellipse>
+          <ellipse cx="1548" cy="883" rx="4.7" ry="3.7" fill="#3a2417" opacity="0.56"></ellipse>
+          <ellipse cx="189" cy="865" rx="5.1" ry="4.7" fill="#3a2417" opacity="0.30"></ellipse>
+          <ellipse cx="297" cy="833" rx="7.7" ry="5.0" fill="#3a2417" opacity="0.63"></ellipse>
+          <ellipse cx="834" cy="883" rx="4.7" ry="4.4" fill="#3a2417" opacity="0.41"></ellipse>
+          <ellipse cx="508" cy="870" rx="7.8" ry="2.2" fill="#6b4326" opacity="0.42"></ellipse>
+          <ellipse cx="575" cy="813" rx="9.9" ry="4.5" fill="#3a2417" opacity="0.45"></ellipse>
+          <ellipse cx="1353" cy="878" rx="5.9" ry="2.0" fill="#3a2417" opacity="0.46"></ellipse>
+          <ellipse cx="632" cy="818" rx="4.2" ry="2.9" fill="#3a2417" opacity="0.58"></ellipse>
+          <ellipse cx="948" cy="889" rx="7.5" ry="4.0" fill="#6b4326" opacity="0.64"></ellipse>
+          <ellipse cx="1051" cy="884" rx="7.4" ry="4.5" fill="#3a2417" opacity="0.49"></ellipse>
+          <ellipse cx="-9" cy="843" rx="6.6" ry="4.2" fill="#6b4326" opacity="0.39"></ellipse>
+          <ellipse cx="580" cy="873" rx="7.3" ry="5.4" fill="#3a2417" opacity="0.48"></ellipse>
+          <ellipse cx="1548" cy="842" rx="3.8" ry="5.0" fill="#3a2417" opacity="0.45"></ellipse>
+          <ellipse cx="1392" cy="841" rx="6.9" ry="2.4" fill="#3a2417" opacity="0.45"></ellipse>
+        </g>
+      </g>
+      <path
+        d="M-40 802C200 788 520 798 900 808c240 6 500 0 740-14"
+        fill="none"
+        stroke="#7d5330"
+        stroke-width="2.6"
+        opacity=".7"
+      ></path>
+      <g id="tufts">
+        <g transform="translate(25 803) scale(0.83)">
+          <path
+            d="M0 0c-3-8-2-16 1-22M0 0c1-8 3-14 8-18M0 0c-1-8-6-12-10-14M0 0c2-6 6-9 11-10"
+            stroke="#4f7a2f"
+            stroke-width="1.6"
+            fill="none"
+            stroke-linecap="round"
+            class="tuft"
+            style="--a1: -6deg; --a2: 6deg; animation-delay: -0.04s"
+          ></path>
+        </g>
+        <g transform="translate(94 806) scale(0.87)">
+          <path
+            d="M0 0c-3-8-2-16 1-22M0 0c1-8 3-14 8-18M0 0c-1-8-6-12-10-14M0 0c2-6 6-9 11-10"
+            stroke="#4f7a2f"
+            stroke-width="1.6"
+            fill="none"
+            stroke-linecap="round"
+            class="tuft"
+            style="--a1: -6deg; --a2: 6deg; animation-delay: -0.15s"
+          ></path>
+        </g>
+        <g transform="translate(214 805) scale(0.80)">
+          <path
+            d="M0 0c-3-8-2-16 1-22M0 0c1-8 3-14 8-18M0 0c-1-8-6-12-10-14M0 0c2-6 6-9 11-10"
+            stroke="#4f7a2f"
+            stroke-width="1.6"
+            fill="none"
+            stroke-linecap="round"
+            class="tuft"
+            style="--a1: -6deg; --a2: 6deg; animation-delay: -0.35s"
+          ></path>
+        </g>
+        <g transform="translate(325 801) scale(0.92)">
+          <path
+            d="M0 0c-3-8-2-16 1-22M0 0c1-8 3-14 8-18M0 0c-1-8-6-12-10-14M0 0c2-6 6-9 11-10"
+            stroke="#4f7a2f"
+            stroke-width="1.6"
+            fill="none"
+            stroke-linecap="round"
+            class="tuft"
+            style="--a1: -6deg; --a2: 6deg; animation-delay: -0.53s"
+          ></path>
+        </g>
+        <g transform="translate(422 800) scale(1.00)">
+          <path
+            d="M0 0c-3-8-2-16 1-22M0 0c1-8 3-14 8-18M0 0c-1-8-6-12-10-14M0 0c2-6 6-9 11-10"
+            stroke="#4f7a2f"
+            stroke-width="1.6"
+            fill="none"
+            stroke-linecap="round"
+            class="tuft"
+            style="--a1: -6deg; --a2: 6deg; animation-delay: -0.69s"
+          ></path>
+        </g>
+        <g transform="translate(504 804) scale(1.26)">
+          <path
+            d="M0 0c-3-8-2-16 1-22M0 0c1-8 3-14 8-18M0 0c-1-8-6-12-10-14M0 0c2-6 6-9 11-10"
+            stroke="#4f7a2f"
+            stroke-width="1.6"
+            fill="none"
+            stroke-linecap="round"
+            class="tuft"
+            style="--a1: -6deg; --a2: 6deg; animation-delay: -0.82s"
+          ></path>
+        </g>
+        <g transform="translate(621 806) scale(1.08)">
+          <path
+            d="M0 0c-3-8-2-16 1-22M0 0c1-8 3-14 8-18M0 0c-1-8-6-12-10-14M0 0c2-6 6-9 11-10"
+            stroke="#4f7a2f"
+            stroke-width="1.6"
+            fill="none"
+            stroke-linecap="round"
+            class="tuft"
+            style="--a1: -6deg; --a2: 6deg; animation-delay: -1.01s"
+          ></path>
+        </g>
+        <g transform="translate(729 804) scale(1.13)">
+          <path
+            d="M0 0c-3-8-2-16 1-22M0 0c1-8 3-14 8-18M0 0c-1-8-6-12-10-14M0 0c2-6 6-9 11-10"
+            stroke="#4f7a2f"
+            stroke-width="1.6"
+            fill="none"
+            stroke-linecap="round"
+            class="tuft"
+            style="--a1: -6deg; --a2: 6deg; animation-delay: -1.18s"
+          ></path>
+        </g>
+        <g transform="translate(837 801) scale(0.72)">
+          <path
+            d="M0 0c-3-8-2-16 1-22M0 0c1-8 3-14 8-18M0 0c-1-8-6-12-10-14M0 0c2-6 6-9 11-10"
+            stroke="#4f7a2f"
+            stroke-width="1.6"
+            fill="none"
+            stroke-linecap="round"
+            class="tuft"
+            style="--a1: -6deg; --a2: 6deg; animation-delay: -1.36s"
+          ></path>
+        </g>
+        <g transform="translate(919 801) scale(0.86)">
+          <path
+            d="M0 0c-3-8-2-16 1-22M0 0c1-8 3-14 8-18M0 0c-1-8-6-12-10-14M0 0c2-6 6-9 11-10"
+            stroke="#4f7a2f"
+            stroke-width="1.6"
+            fill="none"
+            stroke-linecap="round"
+            class="tuft"
+            style="--a1: -6deg; --a2: 6deg; animation-delay: -1.49s"
+          ></path>
+        </g>
+        <g transform="translate(1026 804) scale(1.18)">
+          <path
+            d="M0 0c-3-8-2-16 1-22M0 0c1-8 3-14 8-18M0 0c-1-8-6-12-10-14M0 0c2-6 6-9 11-10"
+            stroke="#4f7a2f"
+            stroke-width="1.6"
+            fill="none"
+            stroke-linecap="round"
+            class="tuft"
+            style="--a1: -6deg; --a2: 6deg; animation-delay: -1.67s"
+          ></path>
+        </g>
+        <g transform="translate(1144 806) scale(1.00)">
+          <path
+            d="M0 0c-3-8-2-16 1-22M0 0c1-8 3-14 8-18M0 0c-1-8-6-12-10-14M0 0c2-6 6-9 11-10"
+            stroke="#4f7a2f"
+            stroke-width="1.6"
+            fill="none"
+            stroke-linecap="round"
+            class="tuft"
+            style="--a1: -6deg; --a2: 6deg; animation-delay: -1.86s"
+          ></path>
+        </g>
+        <g transform="translate(1244 803) scale(0.82)">
+          <path
+            d="M0 0c-3-8-2-16 1-22M0 0c1-8 3-14 8-18M0 0c-1-8-6-12-10-14M0 0c2-6 6-9 11-10"
+            stroke="#4f7a2f"
+            stroke-width="1.6"
+            fill="none"
+            stroke-linecap="round"
+            class="tuft"
+            style="--a1: -6deg; --a2: 6deg; animation-delay: -2.02s"
+          ></path>
+        </g>
+        <g transform="translate(1352 800) scale(1.23)">
+          <path
+            d="M0 0c-3-8-2-16 1-22M0 0c1-8 3-14 8-18M0 0c-1-8-6-12-10-14M0 0c2-6 6-9 11-10"
+            stroke="#4f7a2f"
+            stroke-width="1.6"
+            fill="none"
+            stroke-linecap="round"
+            class="tuft"
+            style="--a1: -6deg; --a2: 6deg; animation-delay: -2.2s"
+          ></path>
+        </g>
+        <g transform="translate(1461 801) scale(0.92)">
+          <path
+            d="M0 0c-3-8-2-16 1-22M0 0c1-8 3-14 8-18M0 0c-1-8-6-12-10-14M0 0c2-6 6-9 11-10"
+            stroke="#4f7a2f"
+            stroke-width="1.6"
+            fill="none"
+            stroke-linecap="round"
+            class="tuft"
+            style="--a1: -6deg; --a2: 6deg; animation-delay: -2.37s"
+          ></path>
+        </g>
+        <g transform="translate(1539 805) scale(0.77)">
+          <path
+            d="M0 0c-3-8-2-16 1-22M0 0c1-8 3-14 8-18M0 0c-1-8-6-12-10-14M0 0c2-6 6-9 11-10"
+            stroke="#4f7a2f"
+            stroke-width="1.6"
+            fill="none"
+            stroke-linecap="round"
+            class="tuft"
+            style="--a1: -6deg; --a2: 6deg; animation-delay: -2.5s"
+          ></path>
+        </g>
+      </g>
+    </svg>
+
+    <!-- L7 · air: birds, leaves, fireflies -->
+    <svg
+      class="ly"
+      data-p=".16"
+      viewBox="0 0 1600 900"
+      preserveAspectRatio="xMidYMax slice"
+      style="transform: translate3d(0.77px, -0.82px, 0px)"
+    >
+      <g id="lBirds">
+        <g class="bird-grp" style="animation-duration: 74s; animation-delay: -20s">
+          <g transform="translate(260 300) scale(1.00)">
+            <g class="bob-b" style="animation-delay: 0s">
+              <g class="wl" style="animation-delay: 0s">
+                <path d="M0 0c-5-5-9-6-15-3" fill="none" stroke="#221d36" stroke-width="1.9" stroke-linecap="round"></path>
+              </g>
+              <g class="wr" style="animation-delay: 0s">
+                <path d="M0 0c5-5 9-6 15-3" fill="none" stroke="#221d36" stroke-width="1.9" stroke-linecap="round"></path>
+              </g>
+              <path d="M-2.4 0h4.8" stroke="#221d36" stroke-width="2.4" stroke-linecap="round"></path>
+            </g>
+          </g>
+          <g transform="translate(230 315) scale(1.00)">
+            <g class="bob-b" style="animation-delay: -0.23s">
+              <g class="wl" style="animation-delay: -0.09s">
+                <path d="M0 0c-5-5-9-6-15-3" fill="none" stroke="#221d36" stroke-width="1.9" stroke-linecap="round"></path>
+              </g>
+              <g class="wr" style="animation-delay: -0.09s">
+                <path d="M0 0c5-5 9-6 15-3" fill="none" stroke="#221d36" stroke-width="1.9" stroke-linecap="round"></path>
+              </g>
+              <path d="M-2.4 0h4.8" stroke="#221d36" stroke-width="2.4" stroke-linecap="round"></path>
+            </g>
+          </g>
+          <g transform="translate(290 315) scale(1.00)">
+            <g class="bob-b" style="animation-delay: -0.46s">
+              <g class="wl" style="animation-delay: -0.18s">
+                <path d="M0 0c-5-5-9-6-15-3" fill="none" stroke="#221d36" stroke-width="1.9" stroke-linecap="round"></path>
+              </g>
+              <g class="wr" style="animation-delay: -0.18s">
+                <path d="M0 0c5-5 9-6 15-3" fill="none" stroke="#221d36" stroke-width="1.9" stroke-linecap="round"></path>
+              </g>
+              <path d="M-2.4 0h4.8" stroke="#221d36" stroke-width="2.4" stroke-linecap="round"></path>
+            </g>
+          </g>
+          <g transform="translate(200 330) scale(1.00)">
+            <g class="bob-b" style="animation-delay: -0.69s">
+              <g class="wl" style="animation-delay: -0.27s">
+                <path d="M0 0c-5-5-9-6-15-3" fill="none" stroke="#221d36" stroke-width="1.9" stroke-linecap="round"></path>
+              </g>
+              <g class="wr" style="animation-delay: -0.27s">
+                <path d="M0 0c5-5 9-6 15-3" fill="none" stroke="#221d36" stroke-width="1.9" stroke-linecap="round"></path>
+              </g>
+              <path d="M-2.4 0h4.8" stroke="#221d36" stroke-width="2.4" stroke-linecap="round"></path>
+            </g>
+          </g>
+          <g transform="translate(320 330) scale(1.00)">
+            <g class="bob-b" style="animation-delay: -0.92s">
+              <g class="wl" style="animation-delay: -0.36s">
+                <path d="M0 0c-5-5-9-6-15-3" fill="none" stroke="#221d36" stroke-width="1.9" stroke-linecap="round"></path>
+              </g>
+              <g class="wr" style="animation-delay: -0.36s">
+                <path d="M0 0c5-5 9-6 15-3" fill="none" stroke="#221d36" stroke-width="1.9" stroke-linecap="round"></path>
+              </g>
+              <path d="M-2.4 0h4.8" stroke="#221d36" stroke-width="2.4" stroke-linecap="round"></path>
+            </g>
+          </g>
+        </g>
+        <g class="bird-grp" style="animation-duration: 96s; animation-delay: -50s">
+          <g transform="translate(900 190) scale(0.70)">
+            <g class="bob-b" style="animation-delay: 0s">
+              <g class="wl" style="animation-delay: 0s">
+                <path d="M0 0c-5-5-9-6-15-3" fill="none" stroke="#221d36" stroke-width="1.9" stroke-linecap="round"></path>
+              </g>
+              <g class="wr" style="animation-delay: 0s">
+                <path d="M0 0c5-5 9-6 15-3" fill="none" stroke="#221d36" stroke-width="1.9" stroke-linecap="round"></path>
+              </g>
+              <path d="M-2.4 0h4.8" stroke="#221d36" stroke-width="2.4" stroke-linecap="round"></path>
+            </g>
+          </g>
+        </g>
+        <g class="bird-grp" style="animation-duration: 120s; animation-delay: -30s">
+          <g transform="translate(120 420) scale(0.85)">
+            <g class="bob-b" style="animation-delay: 0s">
+              <g class="wl" style="animation-delay: 0s">
+                <path d="M0 0c-5-5-9-6-15-3" fill="none" stroke="#221d36" stroke-width="1.9" stroke-linecap="round"></path>
+              </g>
+              <g class="wr" style="animation-delay: 0s">
+                <path d="M0 0c5-5 9-6 15-3" fill="none" stroke="#221d36" stroke-width="1.9" stroke-linecap="round"></path>
+              </g>
+              <path d="M-2.4 0h4.8" stroke="#221d36" stroke-width="2.4" stroke-linecap="round"></path>
+            </g>
+          </g>
+        </g>
+      </g>
+      <g id="lLeaves">
+        <g transform="translate(327 673)">
+          <path
+            d="M0 0c5-3 7-9 4-14-5 3-7 9-4 14Z"
+            fill="#9cb155"
+            class="leafx"
+            style="--fx: 114px; animation-duration: 12.2s; animation-delay: -7.90635s"
+          ></path>
+        </g>
+        <g transform="translate(132 585)">
+          <path
+            d="M0 0c5-3 7-9 4-14-5 3-7 9-4 14Z"
+            fill="#c2853a"
+            class="leafx"
+            style="--fx: 170px; animation-duration: 10.9s; animation-delay: -3.5007s"
+          ></path>
+        </g>
+        <g transform="translate(849 590)">
+          <path
+            d="M0 0c5-3 7-9 4-14-5 3-7 9-4 14Z"
+            fill="#9cb155"
+            class="leafx"
+            style="--fx: 54px; animation-duration: 14.8s; animation-delay: -3.55809s"
+          ></path>
+        </g>
+        <g transform="translate(231 611)">
+          <path
+            d="M0 0c5-3 7-9 4-14-5 3-7 9-4 14Z"
+            fill="#c2853a"
+            class="leafx"
+            style="--fx: 164px; animation-duration: 13s; animation-delay: -10.8519s"
+          ></path>
+        </g>
+        <g transform="translate(497 632)">
+          <path
+            d="M0 0c5-3 7-9 4-14-5 3-7 9-4 14Z"
+            fill="#9cb155"
+            class="leafx"
+            style="--fx: 53px; animation-duration: 10.1s; animation-delay: -2.68144s"
+          ></path>
+        </g>
+        <g transform="translate(1182 629)">
+          <path
+            d="M0 0c5-3 7-9 4-14-5 3-7 9-4 14Z"
+            fill="#c2853a"
+            class="leafx"
+            style="--fx: 54px; animation-duration: 14.4s; animation-delay: -3.67284s"
+          ></path>
+        </g>
+        <g transform="translate(879 729)">
+          <path
+            d="M0 0c5-3 7-9 4-14-5 3-7 9-4 14Z"
+            fill="#9cb155"
+            class="leafx"
+            style="--fx: 85px; animation-duration: 13.3s; animation-delay: -0.127951s"
+          ></path>
+        </g>
+        <g transform="translate(1108 564)">
+          <path
+            d="M0 0c5-3 7-9 4-14-5 3-7 9-4 14Z"
+            fill="#c2853a"
+            class="leafx"
+            style="--fx: 153px; animation-duration: 11.3s; animation-delay: -5.2362s"
+          ></path>
+        </g>
+        <g transform="translate(1050 626)">
+          <path
+            d="M0 0c5-3 7-9 4-14-5 3-7 9-4 14Z"
+            fill="#9cb155"
+            class="leafx"
+            style="--fx: 51px; animation-duration: 11.9s; animation-delay: -3.46912s"
+          ></path>
+        </g>
+      </g>
+      <g id="lBugs">
+        <g transform="translate(460 808)">
+          <g class="bug" style="animation-duration: 8.8s; animation-delay: -0.34124s">
+            <circle r="1.8" fill="#ffe6b8" style="animation-delay: -1.38s"></circle>
+          </g>
+        </g>
+        <g transform="translate(48 835)">
+          <g class="bug" style="animation-duration: 5.6s; animation-delay: -1.25003s">
+            <circle r="1.8" fill="#ffe6b8" style="animation-delay: -0.32s"></circle>
+          </g>
+        </g>
+        <g transform="translate(245 794)">
+          <g class="bug" style="animation-duration: 8.6s; animation-delay: -0.830269s">
+            <circle r="1.8" fill="#ffe6b8" style="animation-delay: -0.93s"></circle>
+          </g>
+        </g>
+        <g transform="translate(870 854)">
+          <g class="bug" style="animation-duration: 5.2s; animation-delay: -2.1359s">
+            <circle r="1.8" fill="#ffe6b8" style="animation-delay: -1.92s"></circle>
+          </g>
+        </g>
+        <g transform="translate(175 797)">
+          <g class="bug" style="animation-duration: 4.1s; animation-delay: -3.92s">
+            <circle r="1.8" fill="#ffe6b8" style="animation-delay: -2.18s"></circle>
+          </g>
+        </g>
+        <g transform="translate(1032 822)">
+          <g class="bug" style="animation-duration: 4.4s; animation-delay: -2.00794s">
+            <circle r="1.8" fill="#ffe6b8" style="animation-delay: -0.3s"></circle>
+          </g>
+        </g>
+        <g transform="translate(1099 834)">
+          <g class="bug" style="animation-duration: 4.2s; animation-delay: -2.46872s">
+            <circle r="1.8" fill="#ffe6b8" style="animation-delay: -0.42s"></circle>
+          </g>
+        </g>
+      </g>
+    </svg>
+  </div>
+
+  <div class="hero-grid">
+    <div class="hero-copy">
+      <p class="eyebrow" style="margin-bottom: clamp(12px, 2vh, 22px)">
+        <span class="en">Crop advisory · Andhra Pradesh </span><span class="te" lang="te">· పంట సలహా</span>
+      </p>
+      <h1>
+        <span class="h-line"><i>Read the</i></span>
+        <span class="h-line"
+          ><i><em>ground</em> and</i></span
+        >
+        <span class="h-line"><i>the sky.</i></span>
+      </h1>
+      <p class="lede hero-tag">
+        VASUDHA listens to soil, season and water before it recommends a single seed. Built for every village, town and city in
+        Andhra Pradesh.
+      </p>
+      <p class="hero-te te" lang="te" data-testid="hero-telugu">నేల, కాలం, నీరు — మూడూ చదివాకే వసుధ విత్తనం సూచిస్తుంది.</p>
+      <div class="hero-strip">
+        <span class="chip"><b id="cVill">31,629</b>&nbsp;villages</span>
+        <span class="chip"><b id="cTown">130</b>&nbsp;towns &amp; cities</span>
+        <span class="chip"><b>28</b>&nbsp;districts</span>
+        <span class="chip"><b>7</b>&nbsp;soil groups</span>
+        <span class="chip"><b>24</b>&nbsp;crops</span>
+      </div>
+    </div>
+
+    <!-- search panel -->
+    <div class="panel" data-tilt="" style="">
+      <div class="panel-head">
+        <p class="eyebrow"><span class="en">Step 01 · Find your place </span><span class="te" lang="te">· మీ ఊరు వెతకండి</span></p>
+        <span class="eyebrow num" id="acCount" aria-hidden="true">6 matches</span>
+      </div>
+      <div class="field">
+        <label for="q"><span class="en">Village, town or city </span><span class="te" lang="te">· గ్రామం / పట్టణం</span></label>
+        <div class="q-wrap">
+          <input
+            class="ctl"
+            id="q"
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            inputmode="search"
+            placeholder="e.g. Kuchipudi, Ponnur, Tadipatri…"
+            role="combobox"
+            aria-expanded="false"
+            aria-autocomplete="list"
+            aria-controls="ac"
+            aria-describedby="qHint"
+            data-testid="village-search"
+          />
+          <button
+            type="button"
+            id="qMic"
+            class="q-mic"
+            data-testid="village-voice-btn"
+            aria-label="Search by voice"
+            title="Speak the village name"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path
+                fill="currentColor"
+                d="M12 14a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v5a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11z"
+              ></path>
+            </svg>
+          </button>
+        </div>
+        <ul class="ac" id="ac" role="listbox" aria-label="Matching places" data-testid="village-suggestions">
+          <li role="option" id="ac0" aria-selected="false">
+            <span class="nm">Guntur</span><span class="mt"><span class="kind">City</span> · Guntur</span>
+          </li>
+          <li role="option" id="ac1" aria-selected="false">
+            <span class="nm">Gunturu</span><span class="mt"><span class="kind">Village</span> · Chittoor</span>
+          </li>
+          <li role="option" id="ac2" aria-selected="false">
+            <span class="nm">Guntur Kottalu</span><span class="mt"><span class="kind">Village</span> · YSR Kadapa</span>
+          </li>
+          <li role="option" id="ac3" aria-selected="false">
+            <span class="nm">Gunturulinganapalem</span><span class="mt"><span class="kind">Village</span> · Markapuram</span>
+          </li>
+          <li role="option" id="ac4" aria-selected="false">
+            <span class="nm">Kondagunturu</span><span class="mt"><span class="kind">Village</span> · East Godavari</span>
+          </li>
+          <li role="option" id="ac5" aria-selected="false">
+            <span class="nm">Chintagunturu</span><span class="mt"><span class="kind">Village</span> · Chittoor</span>
+          </li>
+        </ul>
+        <p class="hint" id="qHint" data-testid="voice-status">
+          <span class="en">Type at least two letters, or tap 🎙 to speak. </span
+          ><span class="te" lang="te">కనీసం రెండు అక్షరాలు టైప్ చేయండి, లేదా మైక్ నొక్కి చెప్పండి.</span>
+        </p>
+      </div>
+      <div class="field">
+        <label for="dFilter"><span class="en">Narrow by district (optional) </span><span class="te" lang="te">· జిల్లా</span></label>
+        <select class="ctl" id="dFilter" data-testid="district-filter">
+          <option value="">All districts</option>
+          <option value="0">Alluri Sitharama Raju · Coastal</option>
+          <option value="1">Anakapalli · Coastal</option>
+          <option value="2">Ananthapuramu · Rayalaseema</option>
+          <option value="3">Annamayya · Rayalaseema</option>
+          <option value="4">Bapatla · Coastal</option>
+          <option value="5">Chittoor · Rayalaseema</option>
+          <option value="6">Dr. B. R. Ambedkar Konaseema · Coastal</option>
+          <option value="7">East Godavari · Coastal</option>
+          <option value="8">Eluru · Coastal</option>
+          <option value="9">Guntur · Coastal</option>
+          <option value="10">Kakinada · Coastal</option>
+          <option value="11">Krishna · Coastal</option>
+          <option value="12">Kurnool · Rayalaseema</option>
+          <option value="13">Markapuram · Rayalaseema</option>
+          <option value="14">Nandyal · Rayalaseema</option>
+          <option value="15">NTR · Coastal</option>
+          <option value="16">Palnadu · Coastal</option>
+          <option value="17">Parvathipuram Manyam · Coastal</option>
+          <option value="18">Polavaram · Coastal</option>
+          <option value="19">Prakasam · Coastal</option>
+          <option value="20">SPSR Nellore · Coastal</option>
+          <option value="21">Sri Sathya Sai · Rayalaseema</option>
+          <option value="22">Srikakulam · Coastal</option>
+          <option value="23">Tirupati · Rayalaseema</option>
+          <option value="24">Visakhapatnam · Coastal</option>
+          <option value="25">Vizianagaram · Coastal</option>
+          <option value="26">West Godavari · Coastal</option>
+          <option value="27">YSR Kadapa · Rayalaseema</option>
+        </select>
+      </div>
+      <p class="err" id="qErr" role="alert" data-testid="search-error"></p>
+      <button class="btn btn-primary btn-wide" id="goWork" type="button" data-testid="hero-continue">
+        <span><span class="en">Continue to field details </span><span class="te" lang="te">· పొలం వివరాలు</span></span>
+        <svg class="ar" viewBox="0 0 16 9" aria-hidden="true">
+          <path
+            d="M0 4.5h14M10 1l4 3.5-4 3.5"
+            stroke="currentColor"
+            stroke-width="1.5"
+            fill="none"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          ></path>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="cue" aria-hidden="true"><i></i><span class="eyebrow">Scroll</span></div>
+</header>

@@ -146,7 +146,7 @@ def _fetch_json(url: str, params: Dict[str, Any], timeout: Optional[float] = Non
             url,
             params=params,
             timeout=timeout or settings.weather_timeout_seconds,
-            headers={"Accept": "application/json", "User-Agent": "Bhoomi/2.0"},
+            headers={"Accept": "application/json", "User-Agent": "VASUDHA/2.0"},
         )
     except requests.Timeout as exc:
         raise WeatherError("Weather service timed out. Try again later.") from exc
@@ -273,7 +273,7 @@ def fetch_village_geocode(query: str, count: int = 8) -> List[Dict[str, Any]]:
 
 # ------------------------------------------------------------- risk analysis
 def risks_from_forecast(data: Dict[str, Any]) -> List[Dict[str, Any]]:
-    """Apply the same alert thresholds as the Bhoomi frontend."""
+    """Apply the same alert thresholds as the VASUDHA frontend."""
     current = data.get("current") or {}
     daily = data.get("daily") or {}
     found: Dict[str, str] = {}
@@ -387,9 +387,9 @@ def compose_alert_message(village: str, risks: List[Dict[str, Any]], lang: str) 
 
     parts: List[str] = []
     if lang in ("te", "both"):
-        parts.append(block("te", f"భూమి హెచ్చరిక - {village}:", True))
+        parts.append(block("te", f"వసుధ హెచ్చరిక - {village}:", True))
     if lang in ("en", "both"):
-        parts.append(block("en", f"Bhoomi alert for {village}:", False))
+        parts.append(block("en", f"VASUDHA alert for {village}:", False))
     return "\n".join(parts)[:480]
 
 

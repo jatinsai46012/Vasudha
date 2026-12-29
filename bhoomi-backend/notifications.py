@@ -1,17 +1,22 @@
-"""Email alert subscriptions, notification history and the alert scheduler.
+"""Email alert subscriptions, notification history and the alert cycle.
 
 Endpoints (all under /api):
   GET  /api/alerts/subscription
   POST /api/alerts/subscribe
+  POST /api/alerts/send                     (send an alert email from teamVasudha)
   POST /api/alerts/unsubscribe
+  GET  /api/alerts/unsubscribe?token=...       (public one-click link)
   GET  /api/notifications
   GET  /api/notifications/preferences
   PUT  /api/notifications/preferences
 
-Each user can add up to 3 email addresses for weather alerts. The automatic
-alert cycle runs in a background thread and uses a MongoDB lease so that only
-one worker sends alerts, even with many Gunicorn workers. It checks every
-~3 hours and sends at most one alert per user per day.
+Each user can add up to 3 email addresses for weather alerts. Alerts are sent
+through SMTP email to every saved address. The alert cycle is executed by the
+standalone ``scheduler.py`` process (cron/systemd timer with ``--once`` or loop
+mode) and uses a saved lease so that only one worker sends alerts at a time.
+It checks every ~3 hours and normally sends at most one alert per user per UTC
+day, with an exception for severe warnings so a severe alert later the same
+day is never skipped.
 """
 from __future__ import annotations
 
@@ -19,14 +24,15 @@ import logging
 import os
 import socket
 import threading
-import time
+from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
-from flask import Blueprint, current_app, g, request
+from flask import Blueprint, current_app, g, redirect, request
 from pydantic import ValidationError
 
 import db
 import email_service
+import email_tokens
 import weather
 from auth import auth_required, client_ip, iso
 from extensions import api_error, api_ok, limiter
@@ -34,11 +40,40 @@ from models import (
     MAX_ALERT_EMAILS,
     AlertSubscribePayload,
     NotificationPreferencesPayload,
+    SendAlertPayload,
     utcnow,
 )
 from validators import pydantic_error_dict
 
 logger = logging.getLogger("bhoomi.notifications")
+
+
+def _resolve_coords(lat, lon, village, district):
+    """Return (lat, lon). When the client sends no coordinates, geocode the
+    village server-side so automatic weather alerts actually trigger.
+    Best-effort: any failure returns (None, None) and the subscription is
+    still saved (manual alerts via the app keep working)."""
+    if lat is not None and lon is not None:
+        return lat, lon
+    query = ", ".join(p for p in [village, district] if p)
+    if not query:
+        return None, None
+    try:
+        results = weather.fetch_village_geocode(query, count=5)
+    except Exception:
+        return None, None
+    if not results:
+        try:
+            results = weather.fetch_village_geocode(village, count=5)
+        except Exception:
+            return None, None
+    for item in results or []:
+        try:
+            return float(item["latitude"]), float(item["longitude"])
+        except (KeyError, TypeError, ValueError):
+            continue
+    return None, None
+
 
 notifications_bp = Blueprint("notifications", __name__, url_prefix="/api")
 
@@ -65,13 +100,36 @@ def _mask_email(email: str) -> str:
 
 def _default_emails(user: Dict[str, Any]) -> List[str]:
     email = user.get("normalized_email") or user.get("email")
-    return [email] if email else []
+    return [str(email).strip().lower()] if email else []
+
+
+def _clean_emails(values: Any) -> List[str]:
+    out: List[str] = []
+    for item in values or []:
+        if not isinstance(item, str) or not item.strip():
+            continue
+        email = item.strip().lower()
+        if email not in out:
+            out.append(email)
+    return out[:MAX_ALERT_EMAILS]
+
+
+def _start_of_utc_day(now: datetime) -> datetime:
+    return datetime(now.year, now.month, now.day, tzinfo=timezone.utc)
+
+
+def _is_due(timestamp: Any, start_of_day: datetime) -> bool:
+    if timestamp is None:
+        return True
+    if isinstance(timestamp, datetime) and timestamp.tzinfo is None:
+        timestamp = timestamp.replace(tzinfo=timezone.utc)
+    return timestamp < start_of_day
 
 
 def serialize_subscription(sub: Dict[str, Any]) -> Dict[str, Any]:
     return {
         "id": str(sub["_id"]),
-        "emails": list(sub.get("emails") or [])[:MAX_ALERT_EMAILS],
+        "emails": _clean_emails(sub.get("emails")),
         "village": sub.get("village"),
         "district": sub.get("district"),
         "latitude": sub.get("latitude"),
@@ -81,6 +139,7 @@ def serialize_subscription(sub: Dict[str, Any]) -> Dict[str, Any]:
         "is_active": bool(sub.get("is_active")),
         "created_at": iso(sub.get("created_at")),
         "last_alert_at": iso(sub.get("last_alert_at")),
+        "last_severe_alert_at": iso(sub.get("last_severe_alert_at")),
     }
 
 
@@ -113,12 +172,14 @@ def alert_subscribe():
         return _validation_failed(exc)
 
     user = g.current_user
+    lat, lon = _resolve_coords(payload.lat, payload.lon, payload.village, payload.district)
+    emails = _clean_emails(payload.emails)
     fields = {
-        "emails": payload.emails[:MAX_ALERT_EMAILS],
+        "emails": emails,
         "village": payload.village,
         "district": payload.district,
-        "latitude": payload.lat,
-        "longitude": payload.lon,
+        "latitude": lat,
+        "longitude": lon,
         "alert_levels": payload.alert_levels,
         "preferred_language": payload.language,
     }
@@ -128,13 +189,13 @@ def alert_subscribe():
         "alert_subscription_updated",
         "Email alert settings updated",
         client_ip(),
-        {"village": payload.village, "district": payload.district, "email_count": len(payload.emails)},
+        {"village": payload.village, "district": payload.district, "email_count": len(emails)},
     )
     return api_ok(
         {
             "subscription": serialize_subscription(updated) if updated else None,
-            "email_count": len(payload.emails),
-            "auto_alerts": payload.lat is not None,
+            "email_count": len(emails),
+            "auto_alerts": lat is not None,
         },
         message="Email alerts are on.",
         ok=True,
@@ -155,6 +216,23 @@ def alert_unsubscribe():
     return api_ok({"unsubscribed": True}, message="Email alerts turned off.", ok=True)
 
 
+def _frontend_alerts_redirect(status: str):
+    settings = current_app.config["SETTINGS"]
+    base = settings.frontend_url.rstrip("/")
+    return redirect(f"{base}/bhoomi.html?alerts={status}", code=302)
+
+
+@notifications_bp.get("/alerts/unsubscribe")
+def unsubscribe_alert_email_link():
+    """Public one-click unsubscribe link included in every alert email."""
+    parsed = email_tokens.parse_alert_unsubscribe_token(request.args.get("token", ""))
+    if not parsed:
+        return _frontend_alerts_redirect("invalid")
+    user_id, email = parsed
+    updated = db.unsubscribe_alert_email(user_id, email)
+    return _frontend_alerts_redirect("unsubscribed" if updated else "invalid")
+
+
 # ---------------------------------------------------------- notifications
 def serialize_notification(log: Dict[str, Any]) -> Dict[str, Any]:
     return {
@@ -163,6 +241,12 @@ def serialize_notification(log: Dict[str, Any]) -> Dict[str, Any]:
         "provider": log.get("provider"),
         "message_type": log.get("message_type"),
         "status": log.get("status"),
+        "title": log.get("title"),
+        "subject": log.get("subject"),
+        "message": log.get("message"),
+        "alert_type": log.get("alert_type"),
+        "village": log.get("village"),
+        "sender": log.get("sender"),
         "recipient": _mask_email(log.get("recipient") or ""),
         "provider_message_id": log.get("provider_message_id"),
         "created_at": iso(log.get("created_at")),
@@ -208,10 +292,11 @@ def list_notifications():
 
 def _preferences_response(user: Dict[str, Any], sub: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     if not sub:
+        emails = _default_emails(user)
         return {
             "enabled": False,
             "has_subscription": False,
-            "emails": _default_emails(user),
+            "emails": emails,
             "village": user.get("village"),
             "district": user.get("district"),
             "latitude": None,
@@ -223,7 +308,7 @@ def _preferences_response(user: Dict[str, Any], sub: Optional[Dict[str, Any]]) -
     return {
         "enabled": bool(sub.get("is_active")),
         "has_subscription": True,
-        "emails": list(sub.get("emails") or [])[:MAX_ALERT_EMAILS],
+        "emails": _clean_emails(sub.get("emails")),
         "village": sub.get("village"),
         "district": sub.get("district"),
         "latitude": sub.get("latitude"),
@@ -263,7 +348,7 @@ def update_notification_preferences():
     provided = payload.model_fields_set
     fields: Dict[str, Any] = {}
     if "emails" in provided and payload.emails is not None:
-        fields["emails"] = payload.emails[:MAX_ALERT_EMAILS]
+        fields["emails"] = _clean_emails(payload.emails)
     if "village" in provided and payload.village is not None:
         fields["village"] = payload.village
     if "district" in provided and payload.district is not None:
@@ -282,12 +367,18 @@ def update_notification_preferences():
         if not merged_emails:
             message = "Add at least one email address."
             return api_error(message, status=400, ok=False, error=message)
+        _plat, _plon = _resolve_coords(
+            fields.get("latitude"),
+            fields.get("longitude"),
+            fields.get("village") or user.get("village") or "",
+            fields.get("district") or user.get("district") or "",
+        )
         create_fields: Dict[str, Any] = {
             "emails": merged_emails,
             "village": fields.get("village") or user.get("village") or "",
             "district": fields.get("district") or user.get("district") or "",
-            "latitude": fields.get("latitude"),
-            "longitude": fields.get("longitude"),
+            "latitude": _plat,
+            "longitude": _plon,
             "alert_levels": fields.get("alert_levels") or ["severe", "warning"],
             "preferred_language": fields.get(
                 "preferred_language", user.get("preferred_language") or "en"
@@ -323,21 +414,34 @@ def update_notification_preferences():
 
 # -------------------------------------------------------- alert scheduling
 def _log_email_result(
-    sub: Dict[str, Any],
+    owner: Dict[str, Any],
     recipient: str,
     result: email_service.EmailResult,
     provider: str,
+    *,
+    subject: str = "",
+    message: str = "",
+    alert_type: str = "weather",
+    village: str = "",
+    title: str = "",
+    sender: str = "",
 ) -> None:
     now = utcnow()
     try:
         db.add_notification_log(
             {
-                "user_id": sub.get("user_id"),
+                "user_id": owner.get("user_id", owner.get("_id")),
                 "recipient": recipient,
                 "notification_type": "email",
                 "provider": provider,
-                "message_type": "weather_alert",
+                "message_type": "weather_alert" if alert_type == "weather" else "general_alert",
                 "status": "sent" if result.ok else "failed",
+                "title": title or subject,
+                "subject": subject,
+                "message": str(message or "")[:2000],
+                "alert_type": alert_type,
+                "village": village or "",
+                "sender": sender,
                 "provider_message_id": result.message_id,
                 "created_at": now,
                 "delivered_at": now if result.ok else None,
@@ -348,12 +452,112 @@ def _log_email_result(
         logger.warning("Could not write notification log.")
 
 
+@notifications_bp.post("/alerts/send")
+@limiter.limit("30 per hour")
+@auth_required
+def send_alert_message():
+    """Send a user-composed alert message to up to 3 emails via SMTP.
+
+    Emails are sent from the configured TeamVasudha sender. Every recipient
+    result is stored in notification_logs so it appears in the in-app
+    Notifications tab with its date and time.
+    """
+    body = _json_body()
+    if body is None:
+        return api_error("Invalid request.", status=400, ok=False, error="Invalid request.")
+    try:
+        payload = SendAlertPayload.model_validate(body)
+    except ValidationError as exc:
+        return _validation_failed(exc)
+
+    user = g.current_user
+    settings = current_app.config["SETTINGS"]
+    village = payload.village or user.get("village") or ""
+    alert_type = payload.alert_type
+    is_weather = alert_type == "weather"
+    if payload.subject:
+        subject = payload.subject
+    elif is_weather:
+        subject = f"VASUDHA weather warning{' for ' + village if village else ''}"
+    else:
+        subject = f"VASUDHA alert{' for ' + village if village else ''}"
+    heading = "Weather warning" if is_weather else "Alert message"
+    title = heading
+    language = user.get("preferred_language") or "en"
+    configured = email_service.email_configured(settings)
+    provider = "smtp" if configured else "none"
+    sender = email_service.sender_header(settings)
+    results: List[Dict[str, Any]] = []
+    sent = failed = 0
+
+    for recipient in _clean_emails(payload.emails):
+        try:
+            result = email_service.send_alert_email(
+                recipient,
+                subject,
+                payload.message,
+                village=village,
+                language=language,
+                alert_type=alert_type,
+                heading=heading,
+            )
+        except Exception as exc:  # defensive: provider code must never raise
+            logger.warning("Alert email error: %s", type(exc).__name__)
+            result = email_service.EmailResult(False, "Email sending failed.")
+        _log_email_result(
+            user,
+            recipient,
+            result,
+            provider,
+            subject=subject,
+            message=payload.message,
+            alert_type=alert_type,
+            village=village,
+            title=title,
+            sender=sender,
+        )
+        results.append(
+            {
+                "recipient": _mask_email(recipient),
+                "ok": bool(result.ok),
+                "detail": "sent" if result.ok else str(result.detail)[:220],
+            }
+        )
+        if result.ok:
+            sent += 1
+        else:
+            failed += 1
+
+    db.add_activity(
+        user["_id"],
+        "alert_email_sent",
+        "Alert email sent" if sent else "Alert email failed",
+        client_ip(),
+        {"alert_type": alert_type, "sent": sent, "failed": failed, "recipient_count": len(results)},
+    )
+    any_ok = sent > 0
+    if any_ok and not failed:
+        message = f"Alert email sent to {sent} address{'es' if sent != 1 else ''}."
+    elif any_ok:
+        message = f"Alert email sent to {sent} address{'es' if sent != 1 else ''}. {failed} failed."
+    else:
+        message = "Alert email could not be sent. " + (
+            results[0]["detail"] if results else "Check the email settings."
+        )
+    return api_ok(
+        {"sent": sent, "failed": failed, "results": results, "subject": subject},
+        message=message[:320],
+        ok=any_ok,
+    )
+
+
 def run_alert_cycle(app: Any = None) -> Dict[str, Any]:
     """Check the weather for every active subscription and email due alerts.
 
-    Uses a MongoDB lease so only one worker runs the cycle at a time.
-    Sends to each of the up to 3 subscribed email addresses and records at
-    most one alert run per user per UTC day.
+    Uses a saved lease so only one worker runs the cycle at a time. Sends to
+    every saved email address, records at most one non-severe alert per user
+    per UTC day, and always allows one severe alert per UTC day even when a
+    lower-level alert was already sent earlier the same day.
     """
     owns_context = False
     if app is None:
@@ -382,38 +586,80 @@ def run_alert_cycle(app: Any = None) -> Dict[str, Any]:
                     app.logger.warning("Forecast failed for %s: %s", sub.get("village"), exc)
                     failed += 1
                     continue
+
+                now = utcnow()
+                start_of_day = _start_of_utc_day(now)
+                daily_due = _is_due(sub.get("last_alert_at"), start_of_day)
+                severe_due = _is_due(sub.get("last_severe_alert_at"), start_of_day)
+                if not daily_due and not severe_due:
+                    continue
+
                 risks = weather.risks_from_forecast(data)
                 wanted = set(sub.get("alert_levels") or []) | {"severe"}
-                risks = [risk for risk in risks if risk.get("level") in wanted]
-                if not risks:
+                filtered = [risk for risk in risks if risk.get("level") in wanted]
+                severe_risks = [risk for risk in filtered if risk.get("level") == "severe"]
+                other_risks = [risk for risk in filtered if risk.get("level") != "severe"]
+
+                send_risks: List[Dict[str, Any]] = []
+                if severe_due:
+                    send_risks.extend(severe_risks)
+                if daily_due:
+                    send_risks.extend(other_risks)
+                if not send_risks:
                     continue
+                includes_severe = bool(severe_risks) and severe_due
+
+                recipients = _clean_emails(sub.get("emails"))
+                if not recipients:
+                    continue
+
                 language = sub.get("preferred_language") or "en"
                 village = sub.get("village") or ""
-                message = weather.compose_alert_message(village, risks, language)
-                subject = f"Bhoomi weather alert for {village}" if village else "Bhoomi weather alert"
+                message = weather.compose_alert_message(village, send_risks, language)
+                subject = f"VASUDHA weather alert for {village}" if village else "VASUDHA weather alert"
+                title = "Severe weather warning" if includes_severe else "Weather alert"
                 configured = email_service.email_configured(settings)
-                provider = "resend" if configured else "none"
+                provider = "smtp" if configured else "none"
+                sender = email_service.sender_header(settings)
                 any_ok = False
-                for recipient in list(sub.get("emails") or [])[:MAX_ALERT_EMAILS]:
+                user_id = sub.get("user_id")
+                for recipient in recipients:
                     try:
+                        unsubscribe_url = email_service.build_alert_unsubscribe_url(
+                            email_tokens.make_alert_unsubscribe_token(user_id, recipient)
+                        )
                         result = email_service.send_alert_email(
                             recipient,
                             subject,
                             message,
                             village=village,
                             language=language,
+                            unsubscribe_url=unsubscribe_url,
+                            alert_type="weather",
+                            heading="Severe weather warning" if includes_severe else "Weather alert",
                         )
                     except Exception as exc:  # defensive: provider code must never raise
                         logger.warning("Alert email error: %s", type(exc).__name__)
                         result = email_service.EmailResult(False, "Email sending failed.")
-                    _log_email_result(sub, recipient, result, provider)
+                    _log_email_result(
+                        sub,
+                        recipient,
+                        result,
+                        provider,
+                        subject=subject,
+                        message=message,
+                        alert_type="weather",
+                        village=village,
+                        title=title,
+                        sender=sender,
+                    )
                     if result.ok:
                         any_ok = True
                         sent += 1
                     else:
                         failed += 1
                 if any_ok:
-                    db.update_last_alert(sub.get("user_id"))
+                    db.update_last_alert(user_id, severe=includes_severe)
         finally:
             db.release_lock(ALERT_LOCK_KEY, owner)
         return {"skipped": False, "checked": checked, "sent": sent, "failed": failed}
@@ -425,31 +671,3 @@ class _null_context:
 
     def __exit__(self, *exc: Any) -> bool:
         return False
-
-
-def start_scheduler(app: Any) -> Optional[threading.Thread]:
-    """Start the background alert thread once per process (guarded by DB lease)."""
-    settings = app.config["SETTINGS"]
-    if not settings.enable_scheduler or settings.testing:
-        return None
-
-    def _loop() -> None:
-        interval = max(60.0, float(settings.alert_every_hours) * 3600.0)
-        time.sleep(10)
-        while True:
-            try:
-                result = run_alert_cycle(app)
-                if not result.get("skipped"):
-                    app.logger.info(
-                        "Alert cycle done: checked=%s sent=%s failed=%s",
-                        result.get("checked"),
-                        result.get("sent"),
-                        result.get("failed"),
-                    )
-            except Exception:  # pragma: no cover - loop must survive errors
-                app.logger.exception("Alert cycle failed")
-            time.sleep(interval)
-
-    thread = threading.Thread(target=_loop, daemon=True, name="bhoomi-alert-scheduler")
-    thread.start()
-    return thread

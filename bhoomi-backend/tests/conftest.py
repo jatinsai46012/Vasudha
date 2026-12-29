@@ -1,11 +1,9 @@
 """Shared pytest fixtures.
 
-Tests use a separate MongoDB database (bhoomi_db_test) and temporary
-upload/log folders. They never touch production data.
+Tests use temporary data, upload and log folders. They never touch production data.
 """
 from __future__ import annotations
 
-import os
 import re
 import shutil
 import sys
@@ -20,7 +18,6 @@ BACKEND_DIR = Path(__file__).resolve().parents[1]
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-TEST_DB = "bhoomi_db_test"
 ORIGIN = "http://localhost"
 
 
@@ -45,6 +42,7 @@ def app():
     from server import create_app
     import weather
 
+    data_dir = tempfile.mkdtemp(prefix="bhoomi_test_data_")
     upload_dir = tempfile.mkdtemp(prefix="bhoomi_test_uploads_")
     log_dir = tempfile.mkdtemp(prefix="bhoomi_test_logs_")
     application = create_app(
@@ -53,17 +51,24 @@ def app():
             "flask_env": "testing",
             "secret_key": "unit-test-secret-key-0123456789abcdef0123456789",
             "jwt_secret_key": "unit-test-jwt-key-0123456789abcdef0123456789",
-            "mongodb_uri": os.environ.get("TEST_MONGODB_URI", "mongodb://localhost:27017/"),
-            "mongodb_database": TEST_DB,
+            "data_folder": data_dir,
             "frontend_url": ORIGIN,
             "cors_origins": [ORIGIN],
-            "resend_api_key": "",
-            "resend_from_email": "",
+            "smtp_host": "smtp.test.local",
+            "smtp_port": 587,
+            "smtp_username": "jatinsai46012@gmail.com",
+            "smtp_password": "",
+            "smtp_from_email": "jatinsai46012@gmail.com",
+            "smtp_from_name": "TeamVasudha",
+            "email_timeout_seconds": 15.0,
+            "support_email": "jatinsai46012@gmail.com",
+            # Keep tests offline: never pick up real AI keys from the local .env.
+            "groq_api_key": "",
+            "google_api_key": "",
             "admin_email": "",
             "admin_password": "",
             "upload_folder": upload_dir,
             "log_folder": log_dir,
-            "enable_scheduler": False,
             "alert_every_hours": 3.0,
             "rate_limit_enabled": True,
             "rate_limit_storage_uri": "memory://",
@@ -74,13 +79,9 @@ def app():
             "max_content_length": 10 * 1024 * 1024,
         }
     )
-    with application.app_context():
-        if not db.ping_db():
-            pytest.skip("MongoDB is not available for tests.")
     yield application
-    with application.app_context():
-        db.drop_test_database(TEST_DB)
-        db.close_db()
+    db.close_db()
+    shutil.rmtree(data_dir, ignore_errors=True)
     shutil.rmtree(upload_dir, ignore_errors=True)
     shutil.rmtree(log_dir, ignore_errors=True)
 
@@ -128,18 +129,31 @@ def new_client(app):
 
 @pytest.fixture
 def sent_emails(monkeypatch, settings):
-    """Capture outgoing Resend payloads instead of calling the real API."""
+    """Capture outgoing SMTP messages instead of connecting to a mail server."""
     import email_service
 
     captured: List[Dict[str, Any]] = []
 
-    def fake_post(api_key: str, payload: Dict[str, Any]):
-        captured.append({"api_key": api_key, **payload})
-        return True, "sent", f"email-{len(captured)}"
+    def fake_send(
+        settings_obj: Any,
+        to: str,
+        subject: str,
+        html: str,
+        headers: Any = None,
+    ):
+        captured.append(
+            {
+                "from": email_service.sender_header(settings_obj),
+                "to": [to],
+                "subject": subject,
+                "html": html,
+                "headers": dict(headers or {}),
+            }
+        )
+        return True, "sent", f"email-{len(captured)}@bhoomi.test"
 
-    monkeypatch.setattr(email_service, "_post_resend", fake_post)
-    monkeypatch.setattr(settings, "resend_api_key", "re_test_key")
-    monkeypatch.setattr(settings, "resend_from_email", "Bhoomi <no-reply@bhoomi.test>")
+    monkeypatch.setattr(email_service, "_send_smtp", fake_send)
+    monkeypatch.setattr(settings, "smtp_password", "app_password_test")
     return captured
 
 
@@ -193,10 +207,12 @@ def make_user(client, sent_emails, register_payload):
             ),
         )
         assert register_resp.status_code == 201, register_resp.get_json()
-        token = extract_token(sent_emails[-1])
-        state["verification_token"] = token
+        code = extract_code(sent_emails[-1])
+        state["verification_code"] = code
         if verify:
-            verify_resp = target.post("/api/auth/verify-email", json={"token": token})
+            verify_resp = target.post(
+                "/api/auth/verify-email-code", json={"email": email, "code": code}
+            )
             assert verify_resp.status_code == 200, verify_resp.get_json()
         if login:
             login_resp = target.post("/api/auth/login", json={"email": email, "password": password})

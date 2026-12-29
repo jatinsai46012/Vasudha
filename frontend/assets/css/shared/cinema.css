@@ -1,0 +1,843 @@
+/* VASUDHA cinema: bars, streaks, camera moves, reveal */
+.cine-bars,
+.cine-streak,
+.cine-cv,
+.cine-grain {
+  pointer-events: none;
+}
+.cine-bars {
+  position: fixed;
+  inset: 0;
+  z-index: 8300;
+  visibility: hidden;
+  transition: visibility 0s 0.9s;
+  --bh: 60px;
+}
+.cine-bars.on {
+  visibility: visible;
+  transition-delay: 0s;
+}
+.cine-bars .cb {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--bh);
+  background: #03050d;
+  transition: transform 0.85s cubic-bezier(0.7, 0, 0.15, 1);
+}
+.cine-bars .cb.t {
+  top: 0;
+  transform: translateY(-102%);
+}
+.cine-bars .cb.b {
+  bottom: 0;
+  transform: translateY(102%);
+}
+.cine-bars.on .cb {
+  transform: none;
+}
+.cine-cap {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  color: #f8f1e4;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.cine-bars.on .cine-cap.go {
+  opacity: 1;
+}
+.cine-cap i {
+  font:
+    600 12px/1 "Vasudha Mono",
+    monospace;
+  letter-spacing: 0.04em;
+  color: #ffc46b;
+  white-space: nowrap;
+}
+.cine-cap u {
+  width: clamp(24px, 7vw, 96px);
+  height: 1px;
+  background: linear-gradient(90deg, #ffc46b, rgba(255, 196, 107, 0.1));
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+.cine-cap b {
+  font:
+    700 clamp(17px, 2.5vw, 27px)/1 "Vasudha Display",
+    sans-serif;
+  font-stretch: 112%;
+  white-space: nowrap;
+}
+.cine-cap b span {
+  display: inline-block;
+  opacity: 0;
+}
+.cine-cap.go u {
+  animation: cineLine 0.8s 0.35s cubic-bezier(0.2, 0.9, 0.2, 1) forwards;
+}
+.cine-cap.go b span {
+  animation: cineCh 0.6s calc(0.3s + var(--i) * 28ms) cubic-bezier(0.2, 1.1, 0.3, 1) forwards;
+}
+@keyframes cineLine {
+  to {
+    transform: none;
+  }
+}
+@keyframes cineCh {
+  from {
+    opacity: 0;
+    transform: translateX(26px) scaleX(1.7);
+    filter: blur(5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+.cine-cv {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 149;
+}
+.cine-streak {
+  position: fixed;
+  left: 0;
+  right: 0;
+  height: 0;
+  z-index: 8290;
+  mix-blend-mode: screen;
+}
+.cine-streak::before,
+.cine-streak > div {
+  content: "";
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  top: -2px;
+  height: 4px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #fff, #ffd98a 18%, rgba(255, 150, 70, 0.55) 45%, transparent);
+  animation: cineSt 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.cine-streak > div {
+  top: -46px;
+  height: 92px;
+  opacity: 0.5;
+  background: radial-gradient(closest-side, rgba(255, 214, 140, 0.75), rgba(255, 140, 70, 0.22) 40%, transparent 75%);
+  animation-name: cineStG;
+}
+.cine-streak.cool::before {
+  background: radial-gradient(closest-side, #fff, #b9ecff 18%, rgba(90, 180, 255, 0.55) 45%, transparent);
+}
+.cine-streak.cool > div {
+  background: radial-gradient(closest-side, rgba(170, 226, 255, 0.7), rgba(80, 150, 255, 0.2) 40%, transparent 75%);
+}
+@keyframes cineSt {
+  0% {
+    transform: translateX(-55%) scaleX(0.05);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  60% {
+    transform: translateX(4%) scaleX(1);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translateX(30%) scaleX(0.5);
+    opacity: 0;
+  }
+}
+@keyframes cineStG {
+  0% {
+    transform: translateX(-55%) scaleX(0.05);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.6;
+  }
+  100% {
+    transform: translateX(38%) scaleX(0.35);
+    opacity: 0;
+  }
+}
+.cine-grain {
+  position: fixed;
+  inset: -128px;
+  z-index: 8;
+  opacity: 0.026;
+  background-size: 128px 128px;
+  animation: cineGr 0.7s steps(1) infinite;
+}
+@keyframes cineGr {
+  0% {
+    transform: none;
+  }
+  17% {
+    transform: translate(-47px, 31px);
+  }
+  34% {
+    transform: translate(58px, -22px);
+  }
+  51% {
+    transform: translate(-19px, -61px);
+  }
+  68% {
+    transform: translate(33px, 52px);
+  }
+  85% {
+    transform: translate(-62px, -9px);
+  }
+}
+.cine-punch {
+  animation: cinePk 0.5s linear;
+}
+@keyframes cinePk {
+  0% {
+    translate: 0 0;
+  }
+  14% {
+    translate: calc(var(--pk) * -0.7) calc(var(--pk) * 0.6);
+  }
+  30% {
+    translate: calc(var(--pk) * 0.6) calc(var(--pk) * -0.45);
+  }
+  48% {
+    translate: calc(var(--pk) * -0.35) calc(var(--pk) * -0.25);
+  }
+  68% {
+    translate: calc(var(--pk) * 0.2) calc(var(--pk) * 0.15);
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+
+/* The winning crop */
+.cine-reveal {
+  position: fixed;
+  inset: 0;
+  z-index: 8200;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  cursor: pointer;
+  background: radial-gradient(90% 80% at 50% 42%, #2a1e4a 0%, #101538 42%, #050817 80%);
+  clip-path: circle(150% at 50% 44%);
+}
+.cine-reveal.out {
+  clip-path: circle(0% at 50% 44%);
+  transition: clip-path 0.85s cubic-bezier(0.7, 0, 0.2, 1);
+  pointer-events: none;
+}
+.cr-rays {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  width: 180vmax;
+  height: 180vmax;
+  margin: -90vmax;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 206, 120, 0.2) 0 7deg, transparent 7deg 20deg);
+  -webkit-mask: radial-gradient(closest-side, #000 4%, rgba(0, 0, 0, 0.35) 30%, transparent 62%);
+  mask: radial-gradient(closest-side, #000 4%, rgba(0, 0, 0, 0.35) 30%, transparent 62%);
+  opacity: 0;
+  transform: scale(0.2);
+}
+.cr-floor {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  bottom: -6%;
+  height: 44%;
+  background:
+    repeating-linear-gradient(90deg, rgba(143, 176, 86, 0.36) 0 3px, transparent 3px 74px),
+    linear-gradient(180deg, transparent, rgba(24, 44, 22, 0.85));
+  transform: perspective(420px) rotateX(62deg);
+  transform-origin: 50% 0;
+  -webkit-mask: linear-gradient(180deg, transparent, #000 40%);
+  mask: linear-gradient(180deg, transparent, #000 40%);
+  opacity: 0.75;
+}
+.cr-stage {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 0 5vw;
+  color: #f8f1e4;
+  perspective: 900px;
+}
+.cr-ped {
+  position: relative;
+  width: clamp(120px, 24vh, 210px);
+  aspect-ratio: 1;
+  margin-bottom: 8px;
+}
+.cr-ped svg {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 18px 26px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 40px rgba(255, 196, 107, 0.55));
+}
+.cr-ring {
+  position: absolute;
+  left: 50%;
+  bottom: -6%;
+  width: 170%;
+  height: 44%;
+  margin-left: -85%;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 196, 107, 0.75);
+  box-shadow:
+    0 0 34px rgba(255, 170, 80, 0.55),
+    inset 0 0 34px rgba(255, 170, 80, 0.4);
+}
+.cr-ring.two {
+  width: 230%;
+  margin-left: -115%;
+  height: 58%;
+  bottom: -13%;
+  border: 1px dashed rgba(143, 227, 255, 0.6);
+  box-shadow: none;
+}
+.cr-top {
+  font:
+    600 clamp(14px, 1.7vw, 18px)/1.3 "Vasudha Text",
+    sans-serif;
+  color: #ffd98a;
+}
+.cr-name {
+  font:
+    800 clamp(46px, 10.5vw, 132px)/0.98 "Vasudha Display",
+    sans-serif;
+  font-stretch: 112%;
+  letter-spacing: -0.02em;
+  color: #fff6e2;
+  transform-style: preserve-3d;
+  text-shadow:
+    0 1px 0 #ffd98a,
+    0 2px 0 #f3b85e,
+    0 3px 0 #dc9644,
+    0 4px 0 #b97130,
+    0 5px 0 #8f5022,
+    0 18px 40px rgba(0, 0, 0, 0.6),
+    0 0 70px rgba(255, 170, 80, 0.45);
+}
+.cr-w {
+  display: inline-block;
+  white-space: nowrap;
+  margin: 0 0.13em;
+}
+.cr-w span {
+  display: inline-block;
+}
+.cr-te2 {
+  font:
+    600 clamp(20px, 3vw, 34px)/1.3 "Vasudha Telugu",
+    sans-serif;
+  color: #b9dc7e;
+}
+.cr-score b {
+  font:
+    800 clamp(30px, 4.6vw, 54px)/1 "Vasudha Display",
+    sans-serif;
+  color: #ffc46b;
+  font-variant-numeric: tabular-nums;
+}
+.cr-score i {
+  font:
+    500 clamp(14px, 1.6vw, 18px)/1 "Vasudha Text",
+    sans-serif;
+  font-style: normal;
+  margin-left: 9px;
+  opacity: 0.8;
+}
+.cr-skip {
+  position: absolute;
+  bottom: calc(clamp(40px, 9vh, 86px) + 14px);
+  left: 0;
+  right: 0;
+  text-align: center;
+  z-index: 3;
+  font:
+    500 13px/1 "Vasudha Text",
+    sans-serif;
+  color: rgba(248, 241, 228, 0.6);
+}
+.cine-reveal.on .cr-rays {
+  animation: crRay 3.4s 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes crRay {
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(46deg);
+  }
+}
+.cine-reveal.on .cr-ped {
+  animation: crPed 1.25s 0.22s cubic-bezier(0.16, 1.3, 0.3, 1) both;
+}
+@keyframes crPed {
+  0% {
+    opacity: 0;
+    transform: translateY(46vh) scale(0.12) rotateY(-540deg);
+  }
+  55% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+.cine-reveal.on .cr-ring {
+  animation: crRing 1s 0.85s cubic-bezier(0.2, 1.2, 0.3, 1) both;
+}
+.cine-reveal.on .cr-ring.two {
+  animation: crRing 1.2s 1s cubic-bezier(0.2, 1.2, 0.3, 1) both;
+}
+@keyframes crRing {
+  from {
+    opacity: 0;
+    transform: scale(0.1);
+  }
+}
+.cine-reveal.on .cr-top {
+  animation: crUp 0.7s 0.5s cubic-bezier(0.2, 1, 0.3, 1) both;
+}
+.cine-reveal.on .cr-name span span {
+  animation: crL 0.85s calc(0.7s + var(--i) * 48ms) cubic-bezier(0.18, 1.2, 0.3, 1) both;
+}
+@keyframes crL {
+  0% {
+    opacity: 0;
+    transform: translateZ(620px) translateY(-40px) rotateX(-70deg);
+    filter: blur(14px);
+  }
+  60% {
+    filter: none;
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+.cine-reveal.on .cr-te2 {
+  animation: crUp 0.7s 1.15s cubic-bezier(0.2, 1, 0.3, 1) both;
+}
+.cine-reveal.on .cr-score {
+  animation: crUp 0.7s 1.25s cubic-bezier(0.2, 1, 0.3, 1) both;
+}
+.cine-reveal.on .cr-skip {
+  animation: crUp 0.7s 1.4s both;
+}
+@keyframes crUp {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+}
+.cine-reveal.on .cr-floor {
+  animation: crFl 3.6s linear both;
+}
+@keyframes crFl {
+  from {
+    background-position:
+      0 0,
+      0 0;
+    transform: perspective(420px) rotateX(62deg) scale(1.25);
+  }
+  to {
+    transform: perspective(420px) rotateX(62deg) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Crop cards dealt from a deck, numbers rolling */
+  body:not(.rm) .crop.cine-wait {
+    visibility: hidden;
+  }
+  body:not(.rm) .crop.cine-deal {
+    animation: cineDeal 0.95s calc(var(--i) * 95ms) cubic-bezier(0.2, 1.05, 0.3, 1) both;
+    z-index: calc(20 - var(--i));
+    transition: none !important;
+  }
+  @keyframes cineDeal {
+    0% {
+      opacity: 0;
+      transform: translate3d(var(--dx), var(--dy), 0) perspective(1000px) rotateY(180deg) rotate(var(--dr)) scale(0.5);
+    }
+    35% {
+      opacity: 1;
+    }
+    62% {
+      transform: translate3d(calc(var(--dx) * 0.18), calc(var(--dy) * 0.18 - 34px), 0) perspective(1000px)
+        rotateY(24deg) rotate(calc(var(--dr) * 0.3)) scale(1.07);
+    }
+    100% {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @property --cw {
+    syntax: "<angle>";
+    inherits: false;
+    initial-value: 0deg;
+  }
+  body:not(.rm) .crop.cine-win {
+    border-color: transparent;
+    background-image:
+      linear-gradient(#0d1636, #0b1330),
+      conic-gradient(
+        from var(--cw),
+        #ffc46b,
+        #ff7a3d 12%,
+        rgba(255, 196, 107, 0.15) 30%,
+        rgba(143, 176, 86, 0.7) 50%,
+        rgba(255, 196, 107, 0.15) 70%,
+        #ffc46b
+      );
+    background-origin: border-box;
+    background-clip: padding-box, border-box;
+    box-shadow:
+      0 0 50px rgba(255, 170, 80, 0.28),
+      0 26px 60px -30px #000;
+    animation: cineWin 5s linear infinite;
+  }
+  @keyframes cineWin {
+    to {
+      --cw: 360deg;
+    }
+  }
+  body:not(.rm) .kpi.cine-kpi {
+    animation: cineKpi 0.75s calc(var(--i) * 90ms) cubic-bezier(0.2, 1.2, 0.3, 1) both;
+  }
+  @keyframes cineKpi {
+    from {
+      opacity: 0;
+      transform: perspective(700px) translateY(34px) rotateX(-64deg);
+    }
+  }
+
+  /* Sign in: shafts of morning light, a lens that focuses */
+  .cine-shafts {
+    position: absolute;
+    inset: -20% -10%;
+    pointer-events: none;
+    mix-blend-mode: soft-light;
+    transform-origin: 78% 0;
+    background: conic-gradient(
+      from 150deg at 78% -6%,
+      transparent 0 6deg,
+      rgba(255, 250, 214, 0.85) 10deg,
+      transparent 15deg 21deg,
+      rgba(255, 246, 200, 0.7) 26deg,
+      transparent 33deg 38deg,
+      rgba(255, 252, 226, 0.9) 43deg,
+      transparent 47deg 54deg,
+      rgba(255, 244, 196, 0.6) 60deg,
+      transparent 66deg
+    );
+    animation: cineSh 13s ease-in-out infinite alternate;
+  }
+  @keyframes cineSh {
+    from {
+      transform: rotate(-5deg);
+      opacity: 0.55;
+    }
+    to {
+      transform: rotate(7deg);
+      opacity: 1;
+    }
+  }
+  body.cine-on > .bg video {
+    transition:
+      filter 0.7s ease,
+      scale 1.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  body.cine-focus:not(.perf) > .bg video {
+    filter: blur(5px) brightness(1.04);
+    scale: 1.06;
+  }
+  body.cine-on:not(.rm) .card-auth {
+    animation: cineCard 1.2s 0.3s cubic-bezier(0.16, 1.05, 0.3, 1) both;
+  }
+  @keyframes cineCard {
+    0% {
+      opacity: 0;
+      transform: perspective(1300px) translate3d(120px, 60px, -520px) rotateY(-52deg) rotateX(14deg);
+    }
+    55% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  body.cine-on:not(.rm) .card-auth.shake {
+    animation: cardShake 0.5s ease;
+  }
+
+  /* Landing: the page is a camera on rails */
+  @supports (animation-timeline: view()) {
+    .cine-on #s0 {
+      perspective: 1000px;
+    }
+    .cine-on #s0 h1 {
+      animation: cHero linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 86vh;
+      transform-origin: 30% 50%;
+    }
+    @keyframes cHero {
+      to {
+        scale: 1.42;
+        translate: 0 16vh;
+        opacity: 0;
+      }
+    }
+    .cine-on #s0 .lead,
+    .cine-on #s0 .cta,
+    .cine-on #s0 > p.te {
+      animation: cHero2 linear both;
+      animation-timeline: scroll(root);
+      animation-range: 6vh 70vh;
+    }
+    @keyframes cHero2 {
+      to {
+        translate: 0 -7vh;
+        scale: 0.9;
+      }
+    }
+    .cine-on main {
+      overflow-x: clip;
+    }
+    .cine-on section[data-c] {
+      view-timeline: --sec block;
+    }
+    .cine-on section[data-c]::before {
+      animation: cNum linear both;
+      animation-timeline: --sec;
+    }
+    @keyframes cNum {
+      0% {
+        translate: 16vw 46vh;
+        scale: 2.7;
+        rotate: 16deg;
+        opacity: 0;
+      }
+      30% {
+        opacity: 0.8;
+      }
+      42% {
+        translate: 0 0;
+        scale: 1;
+        rotate: 0deg;
+      }
+      60% {
+        translate: 0 0;
+        scale: 1;
+        rotate: 0deg;
+      }
+      100% {
+        translate: -26vw -10vh;
+        scale: 0.42;
+        rotate: -22deg;
+        opacity: 0.1;
+      }
+    }
+    .cine-on section[data-c] .hd {
+      animation: cHead linear both;
+      animation-timeline: view();
+      animation-range: contain 90% exit 90%;
+      transform-origin: 30% 100%;
+    }
+    @keyframes cHead {
+      to {
+        translate: 0 7vh;
+        scale: 0.8;
+        opacity: 0;
+      }
+    }
+    .cine-on .grid,
+    .cine-on .charts {
+      perspective: 1200px;
+      perspective-origin: 50% 20%;
+    }
+    .cine-on .grid > .card {
+      animation: cCardM linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 34%;
+    }
+    .cine-on .grid > .card:nth-child(3n + 1) {
+      animation-name: cCardL;
+    }
+    .cine-on .grid > .card:nth-child(3n) {
+      animation-name: cCardR;
+    }
+    @keyframes cCardM {
+      from {
+        rotate: x 62deg;
+        translate: 0 120px -240px;
+        scale: 0.9;
+      }
+      to {
+        rotate: x 0deg;
+        translate: 0 0 0;
+        scale: 1;
+      }
+    }
+    @keyframes cCardL {
+      from {
+        rotate: -0.5 1 0 58deg;
+        translate: -120px 90px -260px;
+        scale: 0.9;
+      }
+      to {
+        rotate: -0.5 1 0 0deg;
+        translate: 0 0 0;
+        scale: 1;
+      }
+    }
+    @keyframes cCardR {
+      from {
+        rotate: -0.5 -1 0 58deg;
+        translate: 120px 90px -260px;
+        scale: 0.9;
+      }
+      to {
+        rotate: -0.5 -1 0 0deg;
+        translate: 0 0 0;
+        scale: 1;
+      }
+    }
+    .cine-on .dev-wrap {
+      animation: cDev linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 42%;
+      transform-origin: 50% 100%;
+    }
+    @keyframes cDev {
+      from {
+        scale: 0.62;
+        translate: -9vw 16vh;
+        rotate: -9deg;
+      }
+      to {
+        scale: 1;
+        translate: 0 0;
+        rotate: 0deg;
+      }
+    }
+    .cine-on #fx,
+    .cine-on .charts > * {
+      animation: cRise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 30%;
+      transform-origin: 50% 100%;
+    }
+    @keyframes cRise {
+      from {
+        scale: 0.8;
+        translate: 0 13vh;
+        rotate: x 34deg;
+      }
+      to {
+        scale: 1;
+        translate: 0 0;
+        rotate: x 0deg;
+      }
+    }
+    .cine-on #s8 .fin-orbit {
+      animation: cOrb linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 48%;
+    }
+    @keyframes cOrb {
+      from {
+        scale: 3.2;
+        rotate: -140deg;
+        opacity: 0;
+      }
+      to {
+        scale: 1;
+        rotate: 0deg;
+        opacity: 1;
+      }
+    }
+  }
+  @media (max-width: 720px) {
+    .cine-cap {
+      gap: 12px;
+    }
+    .cine-cap i {
+      font-size: 11px;
+    }
+    @keyframes cCardL {
+      from {
+        rotate: x 50deg;
+        translate: 0 80px -160px;
+        scale: 0.94;
+      }
+      to {
+        rotate: x 0deg;
+        translate: 0 0 0;
+        scale: 1;
+      }
+    }
+    @keyframes cCardR {
+      from {
+        rotate: x 50deg;
+        translate: 0 80px -160px;
+        scale: 0.94;
+      }
+      to {
+        rotate: x 0deg;
+        translate: 0 0 0;
+        scale: 1;
+      }
+    }
+    @keyframes cDev {
+      from {
+        scale: 0.8;
+        translate: 0 10vh;
+      }
+      to {
+        scale: 1;
+        translate: 0 0;
+      }
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cine-bars,
+  .cine-streak,
+  .cine-cv,
+  .cine-grain,
+  .cine-reveal,
+  .cine-shafts {
+    display: none !important;
+  }
+}
+.rm .cine-bars,
+.rm .cine-streak,
+.rm .cine-cv,
+.rm .cine-grain,
+.rm .cine-shafts {
+  display: none !important;
+}

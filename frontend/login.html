@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>VASUDHA · Credential page</title>
+    <meta
+      name="description"
+      content="VASUDHA credential page. Sign in and meet your field buddy, who reacts to every detail you type."
+    />
+    <meta name="theme-color" content="#e6f2da" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23080d20'/%3E%3Ccircle cx='32' cy='32' r='24' fill='none' stroke='%23ffc46b' stroke-width='2.4'/%3E%3Cpath d='M32 47V29' stroke='%23e8c46a' stroke-width='2.6' stroke-linecap='round'/%3E%3Cpath d='M32 39c-5-1-8-5-8-11 5 0 8 4 8 11Z' fill='%235f9b43'/%3E%3Cpath d='M32 39c5-1 8-5 8-11-5 0-8 4-8 11Z' fill='%238fb056'/%3E%3Ccircle cx='32' cy='22.5' r='3.4' fill='%23ff9d5c'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="assets/css/auth/base.css" />
+    <link rel="stylesheet" href="assets/css/auth/daylight.css" />
+    <link rel="stylesheet" href="assets/css/shared/fonts.css" />
+    <link rel="stylesheet" href="assets/css/auth/form.css" />
+    <link rel="stylesheet" href="assets/css/auth/underground.css" />
+    <link rel="stylesheet" href="assets/css/shared/robot.css" />
+    <link rel="stylesheet" href="assets/css/shared/effects.css" />
+    <link rel="stylesheet" href="assets/css/shared/background.css" />
+    <link rel="stylesheet" href="assets/css/shared/cinema.css" />
+    <link rel="stylesheet" href="assets/css/shared/page-films.css" />
+    <link rel="stylesheet" href="assets/css/shared/pace.css" />
+    <link rel="stylesheet" href="assets/css/greeting/greeting.css" />
+    <link rel="stylesheet" href="assets/css/shared/no-copy.css" />
+    <link rel="stylesheet" href="assets/css/shared/lang-toggle.css" />
+    <script defer src="assets/js/shared/daytime.js"></script>
+    <script defer src="assets/js/greeting/signed-out.js"></script>
+    <script defer src="assets/js/effects/page-films.js"></script>
+    <link rel="manifest" href="assets/manifest.webmanifest" />
+  </head>
+  <body>
+    <noscript><link rel="stylesheet" href="assets/css/auth/no-script.css" /></noscript>
+
+    <div id="veil" aria-hidden="true"><span>Opening VASUDHA…</span></div>
+
+    <div class="bg" aria-hidden="true">
+      <video id="bgVideo" muted loop playsinline preload="none" poster="assets/media/login-poster.jpg" tabindex="-1">
+        <source src="assets/media/login-bg.mp4" type="video/mp4" />
+      </video>
+    </div>
+
+    <!-- @include sections/sign-in/top-bar.html -->
+
+    <main class="cred">
+      <!-- @include sections/sign-in/bot.html -->
+
+      <!-- @include sections/sign-in/form.html -->
+      <button type="button" class="dig" data-dig="down">
+        See what your account keeps
+        <svg
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M8 2v11M3.5 8.5 8 13l4.5-4.5" />
+        </svg>
+      </button>
+    </main>
+    <!-- @include sections/sign-in/underground.html -->
+
+    <div id="confetti" aria-hidden="true"></div>
+    <div id="portal" aria-hidden="true">
+      <div class="pico">🌾</div>
+      <div class="pt" id="portalT">Welcome</div>
+      <div class="ps">తెలుగు · English</div>
+    </div>
+
+    <script defer src="assets/js/shared/no-copy.js"></script>
+    <script defer src="assets/js/shared/pace.js"></script>
+    <script defer src="assets/js/bot/face.js"></script>
+    <script defer src="assets/js/bot/robot.js"></script>
+    <script defer src="assets/js/auth/page.js"></script>
+    <script defer src="assets/js/auth/elements.js"></script>
+    <script defer src="assets/js/auth/account.js"></script>
+    <script defer src="assets/js/auth/bot-face.js"></script>
+    <script defer src="assets/js/auth/password.js"></script>
+    <script defer src="assets/js/auth/fields.js"></script>
+    <script defer src="assets/js/auth/form-feel.js"></script>
+    <script defer src="assets/js/auth/leave.js"></script>
+    <script defer src="assets/js/auth/submit.js"></script>
+    <script defer src="assets/js/auth/bot-flight.js"></script>
+    <script defer src="assets/js/auth/start.js"></script>
+    <script defer src="assets/js/auth/underground.js"></script>
+    <script defer src="assets/js/effects/flowers.js"></script>
+    <script defer src="assets/js/effects/text.js"></script>
+    <script defer src="assets/js/effects/cinema.js"></script>
+    <script defer src="assets/js/background/wind.js"></script>
+    <script defer src="assets/js/shared/telugu-dict-app.js"></script>
+    <script defer src="assets/js/shared/telugu-dict-js.js"></script>
+    <script defer src="assets/js/shared/telugu.js"></script>
+    <script defer src="assets/js/shared/pwa.js"></script>
+    <script defer src="assets/js/shared/idle-media.js"></script>
+  </body>
+</html>

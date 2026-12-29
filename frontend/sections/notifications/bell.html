@@ -1,0 +1,40 @@
+<section class="np-stage" aria-label="Notification bell">
+  <div class="np-hang">
+    <button type="button" class="np-bell" id="npBell" aria-label="Ring the bell and check for new notifications">
+      <svg viewBox="0 0 240 300" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="brass" x1="0" x2="1">
+            <stop offset="0" stop-color="#7a4413" />
+            <stop offset=".2" stop-color="#e79a35" />
+            <stop offset=".42" stop-color="#fff0b8" />
+            <stop offset=".6" stop-color="#e9a03c" />
+            <stop offset="1" stop-color="#5f310d" />
+          </linearGradient>
+          <linearGradient id="lip" x1="0" x2="1">
+            <stop offset="0" stop-color="#5f310d" />
+            <stop offset=".4" stop-color="#ffe39a" />
+            <stop offset="1" stop-color="#6a370f" />
+          </linearGradient>
+        </defs>
+        <path d="M120 0v48" stroke="#c98a3a" stroke-width="7" stroke-dasharray="11 5" />
+        <g class="np-clapper">
+          <path d="M120 150v92" stroke="#6a370f" stroke-width="8" stroke-linecap="round" />
+          <circle cx="120" cy="252" r="17" fill="url(#brass)" />
+        </g>
+        <path d="M103 62a17 17 0 1 1 34 0v10h-34z" fill="url(#lip)" />
+        <path
+          d="M120 68c40 0 58 27 62 70 3 38 9 62 32 82 5 5 2 14-6 14H32c-8 0-11-9-6-14 23-20 29-44 32-82 4-43 22-70 62-70Z"
+          fill="url(#brass)"
+        />
+        <path d="M62 126q58 17 116 0" fill="none" stroke="#5f310d" stroke-opacity=".55" stroke-width="3" />
+        <path d="M59 138q61 18 122 0" fill="none" stroke="#fff0b8" stroke-opacity=".6" stroke-width="2" />
+        <path d="M48 192q72 20 144 0" fill="none" stroke="#5f310d" stroke-opacity=".5" stroke-width="3" />
+        <path class="np-sprout" d="M120 184v-26M120 172c-9-1-15-8-15-18 9 0 15 7 15 18ZM120 166c9-1 15-8 15-18-9 0-15 7-15 18Z" />
+        <rect x="22" y="222" width="196" height="14" rx="7" fill="url(#lip)" />
+      </svg>
+    </button>
+  </div>
+  <p class="np-hint">
+    <span class="en">Tap the bell to check for new alerts</span><span class="te" lang="te">కొత్త అలర్ట్‌ల కోసం గంటను తాకండి</span>
+  </p>
+</section>

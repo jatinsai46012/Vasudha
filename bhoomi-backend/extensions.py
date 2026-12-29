@@ -9,8 +9,10 @@ from flask_jwt_extended import JWTManager
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 
-# Rate limiter. Storage URI is supplied from settings in create_app().
-limiter = Limiter(key_func=get_remote_address, storage_uri="memory://")
+# Rate limiter. The storage URI is read from RATELIMIT_STORAGE_URI in
+# create_app(); deleting the default here means the configured Redis/Memcached
+# URI is actually used instead of being silently overridden by "memory://".
+limiter = Limiter(key_func=get_remote_address)
 
 # JWT manager for access and refresh tokens.
 jwt = JWTManager()

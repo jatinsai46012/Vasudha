@@ -1,0 +1,117 @@
+<section id="out" aria-labelledby="oTitle" data-testid="results">
+  <div class="wrap">
+    <div class="out-head">
+      <p class="eyebrow rv"><span class="en">Step 03 · The reading </span><span class="te" lang="te">· పఠనం</span></p>
+      <h2 id="oTitle" class="rv" data-d="1" style="margin-top: 14px"><span id="oPlace">Your field</span></h2>
+      <p class="lede rv" data-d="2" id="oSub" style="margin-top: 16px"></p>
+      <div class="kpis rv" data-d="3" id="kpis"></div>
+      <div class="bh-save-row" id="bhSaveRow">
+        <button class="btn btn-ghost" type="button" id="bhSaveRecord" data-testid="save-record-btn" disabled>
+          Save field record
+        </button>
+        <span class="bh-save-note" id="bhSaveNote" data-testid="save-note"
+          >Run the reading above to save this field to your account.</span
+        >
+      </div>
+      <div class="wx-panel rv" data-d="4" id="wxOut" data-testid="weather-forecast" style="display: none"></div>
+      <div class="wp-jump-row rv" data-d="5" id="wpJumpRow" style="display: none">
+        <button class="btn btn-ghost" id="wpJump" type="button">
+          <span>Plan the weather for this crop</span> <span class="te" lang="te">· వాతావరణ ప్రణాళిక</span>
+          <span aria-hidden="true">↓</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="soil-panel">
+      <div class="strata rv" data-testid="soil-strata">
+        <svg viewBox="0 0 400 300" role="img" aria-labelledby="stTitle">
+          <title id="stTitle">Soil profile cross-section</title>
+          <defs>
+            <lineargradient id="gA" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#6b4326"></stop>
+              <stop offset="1" stop-color="#4a2c1a"></stop>
+            </lineargradient>
+            <lineargradient id="gB" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#4a2c1a"></stop>
+              <stop offset="1" stop-color="#33200f"></stop>
+            </lineargradient>
+            <lineargradient id="gC" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#33200f"></stop>
+              <stop offset="1" stop-color="#1a1008"></stop>
+            </lineargradient>
+          </defs>
+          <rect width="400" height="86" fill="#1b2a44"></rect>
+          <circle cx="330" cy="34" r="17" fill="#ffc46b" opacity=".9" class="sun-core"></circle>
+          <rect y="86" width="400" height="66" fill="url(#gA)" id="hzA"></rect>
+          <rect y="152" width="400" height="66" fill="url(#gB)" id="hzB"></rect>
+          <rect y="218" width="400" height="82" fill="url(#gC)" id="hzC"></rect>
+          <g id="stRoots" stroke="#e8c46a" stroke-width="1.5" fill="none" opacity=".85"></g>
+          <g id="stPlant"></g>
+          <g font-family="var(--mono)" font-size="9" fill="#f8f1e4" opacity=".62" letter-spacing="1.4">
+            <text x="12" y="104">A · TOPSOIL</text>
+            <text x="12" y="170">B · SUBSOIL</text>
+            <text x="12" y="236">C · PARENT</text>
+          </g>
+          <line x1="0" y1="86" x2="400" y2="86" stroke="#7d5330" stroke-width="2"></line>
+        </svg>
+      </div>
+      <div class="rv" data-d="1">
+        <p class="eyebrow">Soil group</p>
+        <h3 id="soilName" style="font-size: clamp(26px, 3.6vw, 44px); margin-top: 10px"></h3>
+        <p id="soilDesc" style="margin-top: 14px; opacity: 0.82; font-size: 14.5px; line-height: 1.6"></p>
+        <div class="slab" id="soilSlab"></div>
+      </div>
+    </div>
+
+    <div class="sec-head">
+      <div>
+        <p class="eyebrow">Ranked for your field</p>
+        <h3 style="margin-top: 8px">
+          <span class="en">Crop recommendations </span
+          ><span class="te" lang="te" style="font-size: 0.6em; opacity: 0.8">· పంట సూచనలు</span>
+        </h3>
+      </div>
+      <p class="eyebrow num" id="cropMeta"></p>
+    </div>
+    <div class="cards" id="cards" data-testid="crop-cards"></div>
+
+    <div class="sec-head">
+      <div>
+        <p class="eyebrow">Season calendar</p>
+        <h3 style="margin-top: 8px">
+          <span class="en">What to do, and when </span
+          ><span class="te" lang="te" style="font-size: 0.6em; opacity: 0.8">· ఏమి, ఎప్పుడు</span>
+        </h3>
+      </div>
+    </div>
+    <div class="plan" id="plan" data-testid="plan"></div>
+
+    <div class="warnbox rv" id="warns" data-testid="warnings"></div>
+    <div class="bh-panel" id="bhReportsPanel" data-testid="reports-panel">
+      <div class="sec-head">
+        <div>
+          <p class="eyebrow">Reports</p>
+          <h3 style="margin-top: 8px">Field &amp; season PDFs</h3>
+        </div>
+        <p class="eyebrow num" id="bhReportsMeta"></p>
+      </div>
+      <p class="hint">
+        Generate a PDF from your saved field records or a whole-account overview. Files are stored on your account and can be
+        downloaded here.
+      </p>
+      <div class="bh-report-actions">
+        <button class="btn btn-ghost" type="button" id="bhGenOverview" data-testid="report-overview-btn">
+          Account overview PDF
+        </button>
+        <select class="ctl" id="bhReportRecord" data-testid="report-record-select" aria-label="Saved field record for the report">
+          <option value="">Choose a saved field record…</option>
+        </select>
+        <button class="btn btn-ghost" type="button" id="bhGenField" data-testid="report-field-btn">Field summary PDF</button>
+        <button class="btn btn-ghost" type="button" id="bhGenSoil" data-testid="report-soil-btn">Soil &amp; weather PDF</button>
+      </div>
+      <p class="bh-form-err" id="bhReportsErr" role="alert" aria-live="polite"></p>
+      <p class="bh-form-ok" id="bhReportsOk" role="status" aria-live="polite"></p>
+      <div class="bh-records-list" id="bhReportsList" data-testid="reports-list"><p class="bh-empty">Loading reports…</p></div>
+    </div>
+  </div>
+</section>

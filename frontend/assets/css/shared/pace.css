@@ -1,0 +1,17 @@
+/* Smoothness, see shared/pace.js. Animations rest while off the screen. A computer
+   that cannot keep up gets plain glass instead of blurred glass. */
+[data-asleep],
+svg[data-asleep] *,
+[data-asleep]::before,
+[data-asleep]::after {
+  animation-play-state: paused !important;
+}
+body[data-pace='1'] .card,
+body[data-pace='1'] .fx-step,
+body[data-pace='1'] .btn,
+body[data-pace='1'] .tag,
+body[data-pace='2'] *,
+body[data-pace='3'] * {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}

@@ -1,238 +1,129 @@
-"""MongoDB access layer for Bhoomi.
+"""Everything VASUDHA saves and looks up.
 
-Every database operation lives in this module. Callers pass validated values,
-never raw user dictionaries. Queries are built from concrete, validated fields.
+When MONGODB_URI is set, the data lives in MongoDB (for example MongoDB Atlas).
+When it is empty, the data lives in plain JSON files on this computer (see
+store.py). Callers pass validated values, never raw user dictionaries.
 """
 from __future__ import annotations
 
 import hmac
 import logging
-import threading
 from datetime import datetime, timedelta, timezone
-from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
-
-from bson import ObjectId
-from pymongo import ASCENDING, DESCENDING, MongoClient, ReturnDocument
-from pymongo.errors import DuplicateKeyError, OperationFailure, PyMongoError
+from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 from models import COLLECTIONS, activity_document, login_log_document, utcnow
+from store import (
+    ASCENDING,
+    DESCENDING,
+    Collection,
+    DuplicateValueError,
+    LocalStore,
+    MongoStore,
+    ObjectId,
+    StoreError,
+)
 from validators import parse_object_id
 
-logger = logging.getLogger("bhoomi.db")
-
-_lock = threading.Lock()
-_client: Optional[MongoClient] = None
-_db = None
-_settings = None
+_store: Optional[LocalStore] = None
 
 SAFE_USER_PROJECTION: Dict[str, int] = {"password_hash": 0}
 SESSION_PUBLIC_PROJECTION: Dict[str, int] = {"token_hash": 0, "token_jti": 0}
 
+# Logs keep only their newest entries so the files stay small.
+LOG_LIMIT = 5000
+
 
 class DuplicateResourceError(Exception):
-    """Raised when a unique index rejects a document."""
+    """Raised when a value that must be unique is already taken."""
 
     def __init__(self, field: str):
         super().__init__(field)
         self.field = field
 
 
-class DatabaseUnavailable(RuntimeError):
-    """Raised when MongoDB cannot be reached."""
-
-
-# ------------------------------------------------------------- connection
+# ---------------------------------------------------------------- opening
 def init_db(settings: Any) -> None:
-    """Create the MongoClient and prepare indexes. Safe to call again in tests."""
-    global _client, _db, _settings
-    with _lock:
-        if _client is not None:
-            try:
-                _client.close()
-            except Exception:
-                pass
-        _settings = settings
-        _client = MongoClient(
+    """Open MongoDB when MONGODB_URI is set, else the data folder. Safe to call again."""
+    global _store
+    at_once = timedelta(0)
+    # Codes and sessions stay a little longer so people are told "expired".
+    later = timedelta(hours=1)
+    old = timedelta(days=settings.log_retention_days)
+    rules: Dict[str, Dict[str, Any]] = {
+        "users": {"unique": ("normalized_email", "username", "phone_number")},
+        "sessions": {"unique": ("token_jti",), "expires": ("expires_at", at_once), "indexes": (("user_id",),)},
+        "email_tokens": {"unique": ("token_hash",), "expires": ("expires_at", later), "indexes": (("user_id",),)},
+        "email_codes": {"unique": ("user_id",), "expires": ("expires_at", later)},
+        "reset_tokens": {"unique": ("user_id",), "expires": ("expires_at", later)},
+        "alert_subscriptions": {"unique": ("user_id",)},
+        "scheduler_locks": {"unique": ("key",)},
+        "login_logs": {"expires": ("login_time", old), "keep": LOG_LIMIT},
+        "activity_logs": {"expires": ("timestamp", old), "keep": LOG_LIMIT, "indexes": (("user_id", "timestamp"),)},
+        "notification_logs": {"expires": ("created_at", old), "keep": LOG_LIMIT, "indexes": (("user_id", "created_at"),)},
+        "search_logs": {"expires": ("timestamp", old), "keep": LOG_LIMIT, "indexes": (("user_id", "timestamp"),)},
+        "agricultural_records": {"indexes": (("user_id", "submitted_at"),)},
+        "planner_tasks": {"indexes": (("user_id", "task_date"),)},
+        "reports": {"indexes": (("user_id", "generated_at"),)},
+        "soil_scans": {"indexes": (("user_id", "created_at"),)},
+        "kisan_chats": {"indexes": (("user_id", "created_at"), ("user_id", "conversation_id", "created_at"))},
+        "kisan_conversations": {"indexes": (("user_id", "updated_at"),)},
+        "report_schedules": {"unique": ("user_id",), "indexes": (("is_active", "next_run_at"),)},
+    }
+    use_mongodb = bool(str(getattr(settings, "mongodb_uri", "") or "").strip()) and not settings.testing
+    if use_mongodb:
+        mongo = MongoStore(
             settings.mongodb_uri,
-            serverSelectionTimeoutMS=5000,
-            connectTimeoutMS=5000,
-            socketTimeoutMS=15000,
-            tz_aware=True,
-            tzinfo=timezone.utc,
-            retryWrites=True,
+            settings.mongodb_database or "mydb",
+            max_pool_size=getattr(settings, "mongodb_max_pool_size", 50),
         )
-        _db = _client[settings.mongodb_database]
-    try:
-        _client.admin.command("ping")
-        ensure_indexes()
-    except PyMongoError as exc:
-        # The app still starts; requests will report the database as unavailable.
-        logger.error("MongoDB is not reachable at startup: %s", type(exc).__name__)
+        for name, file_name in COLLECTIONS.items():
+            mongo.add(file_name, **rules.get(name, {}))
+        _store = mongo
+        try:
+            mongo.check()
+        except StoreError as exc:
+            # The app still starts. /api/health reports the database as unavailable.
+            logging.getLogger("bhoomi.db").error("MongoDB is not reachable at startup: %s", exc)
+        return
+
+    store = LocalStore(settings.data_folder)
+    for name, file_name in COLLECTIONS.items():
+        store.add(file_name, **rules.get(name, {}))
+    store.check()
+    _store = store
 
 
 def close_db() -> None:
-    global _client, _db
-    with _lock:
-        if _client is not None:
-            try:
-                _client.close()
-            except Exception:
-                pass
-        _client = None
-        _db = None
+    global _store
+    store, _store = _store, None
+    close = getattr(store, "close", None)
+    if callable(close):
+        close()
 
 
-def get_db():
-    if _db is None:
-        raise DatabaseUnavailable("Database is not initialised.")
-    return _db
-
-
-def get_settings() -> Any:
-    return _settings
+def get_store() -> Any:
+    if _store is None:
+        raise StoreError("The data store has not been opened yet.")
+    return _store
 
 
 def ping_db() -> bool:
-    if _client is None:
-        return False
+    """True when the database or data folder can be read and written."""
     try:
-        _client.admin.command("ping")
+        get_store().check()
         return True
-    except PyMongoError:
+    except StoreError:
         return False
 
 
-def collection(name: str):
-    return get_db()[COLLECTIONS.get(name, name)]
-
-
-def ensure_indexes() -> None:
-    """Create unique, compound and TTL indexes. Never drops existing data."""
-    db = get_db()
-    settings = _settings
-    retention = int(getattr(settings, "log_retention_days", 180)) * 86400
-
-    def _index(col_name: str, keys: List[Tuple[str, int]], **kwargs: Any) -> None:
-        try:
-            db[COLLECTIONS.get(col_name, col_name)].create_index(keys, **kwargs)
-        except OperationFailure as exc:
-            logger.warning("Index warning on %s: %s", col_name, exc)
-
-    # users
-    _index("users", [("normalized_email", ASCENDING)], unique=True, name="uniq_normalized_email")
-    _index("users", [("username", ASCENDING)], unique=True, name="uniq_username")
-    _index(
-        "users",
-        [("phone_number", ASCENDING)],
-        unique=True,
-        name="uniq_phone_number",
-        partialFilterExpression={"phone_number": {"$type": "string"}},
-    )
-    _index("users", [("role", ASCENDING)], name="idx_role")
-    _index("users", [("created_at", DESCENDING)], name="idx_created_at")
-
-    # login_logs
-    _index("login_logs", [("user_id", ASCENDING), ("login_time", DESCENDING)], name="idx_user_time")
-    _index("login_logs", [("login_status", ASCENDING), ("login_time", DESCENDING)], name="idx_status_time")
-    _index("login_logs", [("session_id", ASCENDING)], name="idx_session")
-    _index("login_logs", [("login_time", ASCENDING)], expireAfterSeconds=retention, name="ttl_login_logs")
-
-    # user_activity_logs
-    _index("activity_logs", [("user_id", ASCENDING), ("timestamp", DESCENDING)], name="idx_user_time")
-    _index("activity_logs", [("activity_type", ASCENDING)], name="idx_activity_type")
-    _index("activity_logs", [("timestamp", ASCENDING)], expireAfterSeconds=retention, name="ttl_activity_logs")
-
-    # email_verification_tokens / password_reset_tokens
-    for col in ("email_tokens", "reset_tokens"):
-        _index(col, [("token_hash", ASCENDING)], unique=True, name="uniq_token_hash")
-        _index(col, [("user_id", ASCENDING), ("created_at", DESCENDING)], name="idx_user_created")
-        _index(col, [("expires_at", ASCENDING)], expireAfterSeconds=0, name="ttl_expires")
-
-    # email_verification_codes (6-digit code shown in the sign-up page)
-    _index("email_codes", [("user_id", ASCENDING)], unique=True, name="uniq_user")
-    _index("email_codes", [("expires_at", ASCENDING)], expireAfterSeconds=0, name="ttl_expires")
-
-    # sessions
-    _index("sessions", [("user_id", ASCENDING), ("revoked_at", ASCENDING)], name="idx_user_revoked")
-    _index(
-        "sessions",
-        [("token_jti", ASCENDING)],
-        unique=True,
-        name="uniq_token_jti",
-        partialFilterExpression={"token_jti": {"$type": "string"}},
-    )
-    _index("sessions", [("expires_at", ASCENDING)], expireAfterSeconds=0, name="ttl_expires")
-
-    # agricultural_records
-    _index("agricultural_records", [("user_id", ASCENDING), ("updated_at", DESCENDING)], name="idx_user_updated")
-    _index("agricultural_records", [("user_id", ASCENDING), ("district", ASCENDING)], name="idx_user_district")
-
-    # planner_tasks
-    _index("planner_tasks", [("user_id", ASCENDING), ("task_date", ASCENDING)], name="idx_user_date")
-
-    # alert_subscriptions (one email alert subscription per user, up to 3 emails)
-    _index("alert_subscriptions", [("user_id", ASCENDING)], unique=True, name="uniq_user_id")
-    _index("alert_subscriptions", [("is_active", ASCENDING)], name="idx_active")
-
-    # notification_logs (the TTL index on created_at also serves date sorting/counting)
-    # Migrate an older non-TTL index with the same key if it exists.
-    try:
-        existing_notif = db[COLLECTIONS["notification_logs"]].index_information()
-        if "idx_created" in existing_notif and "ttl_notifications" not in existing_notif:
-            db[COLLECTIONS["notification_logs"]].drop_index("idx_created")
-    except OperationFailure:
-        pass
-    _index("notification_logs", [("user_id", ASCENDING), ("created_at", DESCENDING)], name="idx_user_created")
-    _index("notification_logs", [("created_at", ASCENDING)], expireAfterSeconds=retention, name="ttl_notifications")
-
-    # reports
-    _index("reports", [("user_id", ASCENDING), ("generated_at", DESCENDING)], name="idx_user_generated")
-
-    # search_logs
-    _index("search_logs", [("timestamp", DESCENDING)], name="idx_timestamp")
-    _index("search_logs", [("event_type", ASCENDING)], name="idx_event_type")
-    _index("search_logs", [("timestamp", ASCENDING)], expireAfterSeconds=retention, name="ttl_search_logs")
-
-    # scheduler_locks
-    _index("scheduler_locks", [("key", ASCENDING)], unique=True, name="uniq_lock_key")
+def collection(name: str) -> Collection:
+    return get_store()[COLLECTIONS.get(name, name)]
 
 
 def clear_collections() -> None:
-    """Delete all documents but keep collections and indexes (used by tests)."""
-    db = get_db()
-    for name in COLLECTIONS.values():
-        db[name].delete_many({})
-
-
-def drop_test_database(database_name: str) -> None:
-    """Drop a test database. Refuses to touch anything that is not clearly a test DB."""
-    if _client is None:
-        return
-    if "test" not in database_name.lower():
-        raise RuntimeError("Refusing to drop a non-test database.")
-    _client.drop_database(database_name)
-
-
-def supports_transactions() -> bool:
-    if _client is None:
-        return False
-    try:
-        hello = _client.admin.command("hello")
-        return bool(hello.get("setName"))
-    except PyMongoError:
-        return False
-
-
-def run_in_transaction(callback: Callable[[Any], Any]) -> Any:
-    """Run callback(session) inside a transaction when the server supports it."""
-    if supports_transactions():
-        with _client.start_session() as session:
-            return session.with_transaction(callback)
-    return callback(None)
-
-
-def _now_filter() -> datetime:
-    return utcnow()
+    """Delete every document (used by tests)."""
+    for item in get_store():
+        item.delete_all({})
 
 
 def _page(page: int, per_page: int) -> Tuple[int, int]:
@@ -242,17 +133,15 @@ def _page(page: int, per_page: int) -> Tuple[int, int]:
 
 
 # ------------------------------------------------------------------ users
-def create_user(document: Dict[str, Any], session: Any = None) -> ObjectId:
+def _taken(exc: DuplicateValueError) -> DuplicateResourceError:
+    return DuplicateResourceError("email" if exc.field == "normalized_email" else exc.field)
+
+
+def create_user(document: Dict[str, Any]) -> ObjectId:
     try:
-        result = collection("users").insert_one(document, session=session)
-        return result.inserted_id
-    except DuplicateKeyError as exc:
-        message = str(exc)
-        if "phone" in message:
-            raise DuplicateResourceError("phone_number") from exc
-        if "username" in message:
-            raise DuplicateResourceError("username") from exc
-        raise DuplicateResourceError("email") from exc
+        return collection("users").insert(document)
+    except DuplicateValueError as exc:
+        raise _taken(exc) from exc
 
 
 def find_user_by_id(user_id: Any) -> Optional[Dict[str, Any]]:
@@ -282,11 +171,11 @@ def find_user_by_phone(phone_number: str) -> Optional[Dict[str, Any]]:
 
 
 def username_exists(username: str) -> bool:
-    return collection("users").count_documents({"username": username}, limit=1) > 0
+    return collection("users").count({"username": username}) > 0
 
 
 def email_exists(normalized_email: str) -> bool:
-    return collection("users").count_documents({"normalized_email": normalized_email}, limit=1) > 0
+    return collection("users").count({"normalized_email": normalized_email}) > 0
 
 
 def phone_exists(phone_number: str, exclude_user_id: Any = None) -> bool:
@@ -294,7 +183,7 @@ def phone_exists(phone_number: str, exclude_user_id: Any = None) -> bool:
     oid = parse_object_id(exclude_user_id)
     if oid is not None:
         query["_id"] = {"$ne": oid}
-    return collection("users").count_documents(query, limit=1) > 0
+    return collection("users").count(query) > 0
 
 
 def update_user(user_id: Any, fields: Dict[str, Any]) -> Optional[Dict[str, Any]]:
@@ -304,16 +193,11 @@ def update_user(user_id: Any, fields: Dict[str, Any]) -> Optional[Dict[str, Any]
     update: Dict[str, Any] = dict(fields)
     update["updated_at"] = utcnow()
     try:
-        return collection("users").find_one_and_update(
-            {"_id": oid}, {"$set": update}, return_document=ReturnDocument.AFTER
+        return collection("users").update(
+            {"_id": oid}, {"$set": update}
         )
-    except DuplicateKeyError as exc:
-        message = str(exc)
-        if "phone" in message:
-            raise DuplicateResourceError("phone_number") from exc
-        if "username" in message:
-            raise DuplicateResourceError("username") from exc
-        raise DuplicateResourceError("email") from exc
+    except DuplicateValueError as exc:
+        raise _taken(exc) from exc
 
 
 def set_last_login(user_id: Any, when: Optional[datetime] = None) -> None:
@@ -321,7 +205,7 @@ def set_last_login(user_id: Any, when: Optional[datetime] = None) -> None:
     if oid is None:
         return
     now = when or utcnow()
-    collection("users").update_one(
+    collection("users").update(
         {"_id": oid},
         {
             "$set": {
@@ -339,17 +223,15 @@ def record_failed_login(user_id: Any, max_attempts: int, lockout_minutes: int) -
     if oid is None:
         return None
     now = utcnow()
-    user = collection("users").find_one_and_update(
+    user = collection("users").update(
         {"_id": oid},
         {"$inc": {"failed_login_attempts": 1}, "$set": {"updated_at": now}},
-        return_document=ReturnDocument.AFTER,
     )
     if user and int(user.get("failed_login_attempts", 0)) >= int(max_attempts):
         locked_until = now + timedelta(minutes=int(lockout_minutes))
-        user = collection("users").find_one_and_update(
+        user = collection("users").update(
             {"_id": oid},
             {"$set": {"locked_until": locked_until, "updated_at": now}},
-            return_document=ReturnDocument.AFTER,
         )
     return user
 
@@ -358,7 +240,7 @@ def clear_login_failures(user_id: Any) -> None:
     oid = parse_object_id(user_id)
     if oid is None:
         return
-    collection("users").update_one(
+    collection("users").update(
         {"_id": oid},
         {"$set": {"failed_login_attempts": 0, "locked_until": None, "updated_at": utcnow()}},
     )
@@ -369,7 +251,7 @@ def mark_email_verified(user_id: Any, when: Optional[datetime] = None) -> Option
     if oid is None:
         return None
     now = when or utcnow()
-    return collection("users").find_one_and_update(
+    return collection("users").update(
         {"_id": oid},
         {
             "$set": {
@@ -378,7 +260,6 @@ def mark_email_verified(user_id: Any, when: Optional[datetime] = None) -> Option
                 "updated_at": now,
             }
         },
-        return_document=ReturnDocument.AFTER,
     )
 
 
@@ -387,10 +268,9 @@ def mark_phone_verified(user_id: Any, when: Optional[datetime] = None) -> Option
     if oid is None:
         return None
     now = when or utcnow()
-    return collection("users").find_one_and_update(
+    return collection("users").update(
         {"_id": oid},
         {"$set": {"is_phone_verified": True, "phone_verified_at": now, "updated_at": now}},
-        return_document=ReturnDocument.AFTER,
     )
 
 
@@ -398,7 +278,7 @@ def update_password_hash(user_id: Any, password_hash: str) -> bool:
     oid = parse_object_id(user_id)
     if oid is None:
         return False
-    result = collection("users").update_one(
+    result = collection("users").update(
         {"_id": oid},
         {
             "$set": {
@@ -409,19 +289,18 @@ def update_password_hash(user_id: Any, password_hash: str) -> bool:
             }
         },
     )
-    return result.modified_count == 1
+    return result is not None
 
 
 def set_user_status(user_id: Any, account_status: str, is_active: bool) -> Optional[Dict[str, Any]]:
     oid = parse_object_id(user_id)
     if oid is None:
         return None
-    return collection("users").find_one_and_update(
+    collection("users").update(
         {"_id": oid},
         {"$set": {"account_status": account_status, "is_active": bool(is_active), "updated_at": utcnow()}},
-        return_document=ReturnDocument.AFTER,
-        projection=SAFE_USER_PROJECTION,
     )
+    return find_safe_user_by_id(oid)
 
 
 def list_users(
@@ -433,7 +312,7 @@ def list_users(
     if role:
         query["role"] = role
     skip, limit = _page(page, per_page)
-    total = collection("users").count_documents(query)
+    total = collection("users").count(query)
     docs = (
         collection("users")
         .find(query, SAFE_USER_PROJECTION)
@@ -448,17 +327,17 @@ def count_users(role: Optional[str] = None) -> int:
     query: Dict[str, Any] = {}
     if role:
         query["role"] = role
-    return collection("users").count_documents(query)
+    return collection("users").count(query)
 
 
 # --------------------------------------------------------- tokens (email/reset)
 def save_email_verification_token(
-    user_id: ObjectId, token_hash: str, expires_at: datetime, session: Any = None
+    user_id: ObjectId, token_hash: str, expires_at: datetime
 ) -> ObjectId:
     now = utcnow()
     col = collection("email_tokens")
-    col.delete_many({"user_id": user_id, "used_at": None}, session=session)
-    result = col.insert_one(
+    col.delete_all({"user_id": user_id, "used_at": None})
+    return col.insert(
         {
             "user_id": user_id,
             "token_hash": token_hash,
@@ -466,9 +345,7 @@ def save_email_verification_token(
             "expires_at": expires_at,
             "used_at": None,
         },
-        session=session,
     )
-    return result.inserted_id
 
 
 def _consume_token(col_name: str, token_hash: str) -> Tuple[Optional[Dict[str, Any]], str]:
@@ -479,11 +356,11 @@ def _consume_token(col_name: str, token_hash: str) -> Tuple[Optional[Dict[str, A
         return None, "invalid"
     if doc.get("used_at") is not None:
         return doc, "used"
-    result = col.update_one(
+    result = col.update(
         {"_id": doc["_id"], "used_at": None, "expires_at": {"$gt": now}},
         {"$set": {"used_at": now}},
     )
-    if result.modified_count == 1:
+    if result is not None:
         return doc, "ok"
     refreshed = col.find_one({"_id": doc["_id"]})
     if refreshed and refreshed.get("used_at") is not None:
@@ -495,22 +372,32 @@ def consume_email_verification_token(token_hash: str) -> Tuple[Optional[Dict[str
     return _consume_token("email_tokens", token_hash)
 
 
-def latest_email_token_created_at(user_id: ObjectId) -> Optional[datetime]:
-    doc = (
-        collection("email_tokens")
-        .find_one({"user_id": user_id}, {"created_at": 1})
-    )
+def create_user_with_code(
+    document: Dict[str, Any], code_hash: str, expires_at: datetime
+) -> ObjectId:
+    """Save a new account and its email code, or neither of them."""
+    user_id = create_user(document)
+    try:
+        save_email_verification_code(user_id, code_hash, expires_at)
+    except Exception:
+        collection("users").delete({"_id": user_id})
+        raise
+    return user_id
+
+
+def latest_email_code_created_at(user_id: ObjectId) -> Optional[datetime]:
+    doc = collection("email_codes").find_one({"user_id": user_id}, {"created_at": 1})
     return doc.get("created_at") if doc else None
 
 
 def save_email_verification_code(
-    user_id: ObjectId, code_hash: str, expires_at: datetime, session: Any = None
+    user_id: ObjectId, code_hash: str, expires_at: datetime
 ) -> ObjectId:
     """Store one hashed 6-digit email code per user. Older codes are replaced."""
     now = utcnow()
     col = collection("email_codes")
-    col.delete_many({"user_id": user_id}, session=session)
-    result = col.insert_one(
+    col.delete_all({"user_id": user_id})
+    return col.insert(
         {
             "user_id": user_id,
             "code_hash": code_hash,
@@ -518,9 +405,7 @@ def save_email_verification_code(
             "expires_at": expires_at,
             "attempts": 0,
         },
-        session=session,
     )
-    return result.inserted_id
 
 
 def verify_email_verification_code(
@@ -538,51 +423,83 @@ def verify_email_verification_code(
         return "missing", 0
     expires_at = doc.get("expires_at")
     if not isinstance(expires_at, datetime) or expires_at <= now:
-        col.delete_one({"_id": doc["_id"]})
+        col.delete({"_id": doc["_id"]})
         return "expired", 0
     attempts = int(doc.get("attempts") or 0)
     stored = str(doc.get("code_hash") or "")
     if not hmac.compare_digest(stored, str(code_hash)):
         attempts += 1
         if attempts >= max_attempts:
-            col.delete_one({"_id": doc["_id"]})
+            col.delete({"_id": doc["_id"]})
             return "too_many", 0
-        col.update_one({"_id": doc["_id"]}, {"$inc": {"attempts": 1}})
+        col.update({"_id": doc["_id"]}, {"$inc": {"attempts": 1}})
         return "invalid", max(0, max_attempts - attempts)
-    result = col.delete_one({"_id": doc["_id"], "code_hash": stored})
-    if result.deleted_count == 1:
+    result = col.delete({"_id": doc["_id"], "code_hash": stored})
+    if result is not None:
         return "ok", 0
     return "invalid", 0
 
 
 def delete_email_verification_code(user_id: ObjectId) -> None:
-    collection("email_codes").delete_many({"user_id": user_id})
+    collection("email_codes").delete_all({"user_id": user_id})
 
 
 def delete_email_verification_tokens(user_id: ObjectId) -> None:
-    collection("email_tokens").delete_many({"user_id": user_id})
+    collection("email_tokens").delete_all({"user_id": user_id})
 
 
-def save_password_reset_token(
-    user_id: ObjectId, token_hash: str, expires_at: datetime
+def save_password_reset_code(
+    user_id: ObjectId, code_hash: str, expires_at: datetime
 ) -> ObjectId:
+    """Store one hashed 6-digit password reset code per user."""
     now = utcnow()
     col = collection("reset_tokens")
-    col.delete_many({"user_id": user_id, "used_at": None})
-    result = col.insert_one(
+    col.delete_all({"user_id": user_id})
+    return col.insert(
         {
             "user_id": user_id,
-            "token_hash": token_hash,
+            "code_hash": code_hash,
             "created_at": now,
             "expires_at": expires_at,
-            "used_at": None,
+            "attempts": 0,
         }
     )
-    return result.inserted_id
 
 
-def consume_password_reset_token(token_hash: str) -> Tuple[Optional[Dict[str, Any]], str]:
-    return _consume_token("reset_tokens", token_hash)
+def verify_password_reset_code(
+    user_id: ObjectId, code_hash: str, max_attempts: int = 5
+) -> Tuple[str, int]:
+    """Check a 6-digit password reset code (single use).
+
+    Returns (status, attempts_left) where status is one of:
+    ok, invalid, expired, too_many, missing.
+    """
+    now = utcnow()
+    col = collection("reset_tokens")
+    doc = col.find_one({"user_id": user_id})
+    if not doc:
+        return "missing", 0
+    expires_at = doc.get("expires_at")
+    if not isinstance(expires_at, datetime) or expires_at <= now:
+        col.delete({"_id": doc["_id"]})
+        return "expired", 0
+    attempts = int(doc.get("attempts") or 0)
+    stored = str(doc.get("code_hash") or "")
+    if not hmac.compare_digest(stored, str(code_hash)):
+        attempts += 1
+        if attempts >= max_attempts:
+            col.delete({"_id": doc["_id"]})
+            return "too_many", 0
+        col.update({"_id": doc["_id"]}, {"$inc": {"attempts": 1}})
+        return "invalid", max(0, max_attempts - attempts)
+    result = col.delete({"_id": doc["_id"], "code_hash": stored})
+    if result is not None:
+        return "ok", 0
+    return "invalid", 0
+
+
+def delete_password_reset_code(user_id: ObjectId) -> None:
+    collection("reset_tokens").delete_all({"user_id": user_id})
 
 
 # --------------------------------------------------------------- sessions
@@ -591,7 +508,7 @@ def create_session(
 ) -> ObjectId:
     now = utcnow()
     session_id = ObjectId()
-    collection("sessions").insert_one(
+    collection("sessions").insert(
         {
             "_id": session_id,
             "user_id": user_id,
@@ -607,11 +524,11 @@ def create_session(
 
 
 def set_session_token(session_id: ObjectId, token_jti: str, token_hash: str) -> bool:
-    result = collection("sessions").update_one(
+    result = collection("sessions").update(
         {"_id": session_id},
         {"$set": {"token_jti": token_jti, "token_hash": token_hash}},
     )
-    return result.modified_count == 1
+    return result is not None
 
 
 def get_session(session_id: Any) -> Optional[Dict[str, Any]]:
@@ -624,7 +541,7 @@ def get_session(session_id: Any) -> Optional[Dict[str, Any]]:
 def delete_session(session_id: Any) -> None:
     oid = parse_object_id(session_id)
     if oid is not None:
-        collection("sessions").delete_one({"_id": oid})
+        collection("sessions").delete({"_id": oid})
 
 
 def revoke_session(session_id: Any) -> bool:
@@ -632,10 +549,10 @@ def revoke_session(session_id: Any) -> bool:
     if oid is None:
         return False
     now = utcnow()
-    result = collection("sessions").update_many(
+    result = collection("sessions").update_all(
         {"_id": oid, "revoked_at": None}, {"$set": {"revoked_at": now}}
     )
-    return result.modified_count > 0
+    return result > 0
 
 
 def revoke_all_sessions(user_id: Any, except_session_id: Any = None) -> int:
@@ -646,8 +563,8 @@ def revoke_all_sessions(user_id: Any, except_session_id: Any = None) -> int:
     except_oid = parse_object_id(except_session_id)
     if except_oid is not None:
         query["_id"] = {"$ne": except_oid}
-    result = collection("sessions").update_many(query, {"$set": {"revoked_at": utcnow()}})
-    return result.modified_count
+    result = collection("sessions").update_all(query, {"$set": {"revoked_at": utcnow()}})
+    return result
 
 
 def list_active_sessions(user_id: Any) -> List[Dict[str, Any]]:
@@ -685,7 +602,7 @@ def add_login_log(
         session_id=parse_object_id(session_id) if session_id is not None else None,
         failure_reason=failure_reason,
     )
-    return collection("login_logs").insert_one(doc).inserted_id
+    return collection("login_logs").insert(doc)
 
 
 def mark_logout_logs(session_ids: Iterable[Any], when: Optional[datetime] = None) -> int:
@@ -693,11 +610,11 @@ def mark_logout_logs(session_ids: Iterable[Any], when: Optional[datetime] = None
     oids = [oid for oid in oids if oid is not None]
     if not oids:
         return 0
-    result = collection("login_logs").update_many(
+    result = collection("login_logs").update_all(
         {"session_id": {"$in": oids}, "logout_time": None},
         {"$set": {"logout_time": when or utcnow()}},
     )
-    return result.modified_count
+    return result
 
 
 def list_login_logs(
@@ -713,7 +630,7 @@ def list_login_logs(
     if login_status:
         query["login_status"] = login_status
     skip, limit = _page(page, per_page)
-    total = collection("login_logs").count_documents(query)
+    total = collection("login_logs").count(query)
     docs = (
         collection("login_logs")
         .find(query)
@@ -738,7 +655,7 @@ def add_activity(
         ip_address=ip_address,
         metadata=metadata or {},
     )
-    return collection("activity_logs").insert_one(doc).inserted_id
+    return collection("activity_logs").insert(doc)
 
 
 def list_activity(
@@ -754,7 +671,7 @@ def list_activity(
     if activity_type:
         query["activity_type"] = activity_type
     skip, limit = _page(page, per_page)
-    total = collection("activity_logs").count_documents(query)
+    total = collection("activity_logs").count(query)
     docs = (
         collection("activity_logs")
         .find(query)
@@ -767,7 +684,7 @@ def list_activity(
 
 # ------------------------------------------------------ agricultural records
 def create_agricultural_record(document: Dict[str, Any]) -> ObjectId:
-    return collection("agricultural_records").insert_one(document).inserted_id
+    return collection("agricultural_records").insert(document)
 
 
 def find_agricultural_record(record_id: Any, user_id: Any) -> Optional[Dict[str, Any]]:
@@ -793,7 +710,7 @@ def list_agricultural_records(
     if oid is not None:
         query["user_id"] = oid
     skip, limit = _page(page, per_page)
-    total = collection("agricultural_records").count_documents(query)
+    total = collection("agricultural_records").count(query)
     docs = (
         collection("agricultural_records")
         .find(query)
@@ -813,10 +730,9 @@ def update_agricultural_record(
         return None
     update = dict(fields)
     update["updated_at"] = utcnow()
-    return collection("agricultural_records").find_one_and_update(
+    return collection("agricultural_records").update(
         {"_id": rid, "user_id": uid},
         {"$set": update},
-        return_document=ReturnDocument.AFTER,
     )
 
 
@@ -825,13 +741,13 @@ def delete_agricultural_record(record_id: Any, user_id: Any) -> bool:
     uid = parse_object_id(user_id)
     if rid is None or uid is None:
         return False
-    result = collection("agricultural_records").delete_one({"_id": rid, "user_id": uid})
-    return result.deleted_count == 1
+    result = collection("agricultural_records").delete({"_id": rid, "user_id": uid})
+    return result is not None
 
 
 # ----------------------------------------------------------- planner tasks
 def create_planner_task(document: Dict[str, Any]) -> ObjectId:
-    return collection("planner_tasks").insert_one(document).inserted_id
+    return collection("planner_tasks").insert(document)
 
 
 def list_planner_tasks(
@@ -868,10 +784,9 @@ def update_planner_task(
         return None
     update = dict(fields)
     update["updated_at"] = utcnow()
-    return collection("planner_tasks").find_one_and_update(
+    return collection("planner_tasks").update(
         {"_id": tid, "user_id": uid},
         {"$set": update},
-        return_document=ReturnDocument.AFTER,
     )
 
 
@@ -880,8 +795,202 @@ def delete_planner_task(task_id: Any, user_id: Any) -> bool:
     uid = parse_object_id(user_id)
     if tid is None or uid is None:
         return False
-    result = collection("planner_tasks").delete_one({"_id": tid, "user_id": uid})
-    return result.deleted_count == 1
+    result = collection("planner_tasks").delete({"_id": tid, "user_id": uid})
+    return result is not None
+
+
+# --------------------------------------------------------------- soil scans
+def create_soil_scan(document: Dict[str, Any]) -> ObjectId:
+    return collection("soil_scans").insert(document)
+
+
+def find_soil_scan(scan_id: Any, user_id: Any) -> Optional[Dict[str, Any]]:
+    sid = parse_object_id(scan_id)
+    uid = parse_object_id(user_id)
+    if sid is None or uid is None:
+        return None
+    return collection("soil_scans").find_one({"_id": sid, "user_id": uid})
+
+
+def list_soil_scans(user_id: Any, limit: int = 20) -> List[Dict[str, Any]]:
+    uid = parse_object_id(user_id)
+    if uid is None:
+        return []
+    count = max(1, min(50, int(limit or 20)))
+    return list(
+        collection("soil_scans")
+        .find({"user_id": uid})
+        .sort([("created_at", DESCENDING), ("_id", DESCENDING)])
+        .limit(count)
+    )
+
+
+def update_soil_scan(
+    scan_id: Any, user_id: Any, fields: Dict[str, Any]
+) -> Optional[Dict[str, Any]]:
+    sid = parse_object_id(scan_id)
+    uid = parse_object_id(user_id)
+    if sid is None or uid is None or not fields:
+        return None
+    update = dict(fields)
+    update["updated_at"] = utcnow()
+    return collection("soil_scans").update(
+        {"_id": sid, "user_id": uid},
+        {"$set": update},
+    )
+
+
+def delete_soil_scan(scan_id: Any, user_id: Any) -> Optional[Dict[str, Any]]:
+    sid = parse_object_id(scan_id)
+    uid = parse_object_id(user_id)
+    if sid is None or uid is None:
+        return None
+    return collection("soil_scans").delete({"_id": sid, "user_id": uid})
+
+
+# -------------------------------------------------------------- kisan chats
+def add_kisan_message(document: Dict[str, Any]) -> ObjectId:
+    return collection("kisan_chats").insert(document)
+
+
+def list_kisan_messages(
+    user_id: Any, limit: int = 30, conversation_id: Any = None
+) -> List[Dict[str, Any]]:
+    """Newest messages in time order. Filter by conversation when an id is given."""
+    uid = parse_object_id(user_id)
+    if uid is None:
+        return []
+    count = max(1, min(200, int(limit or 30)))
+    query: Dict[str, Any] = {"user_id": uid}
+    cid = parse_object_id(conversation_id)
+    if conversation_id is not None and cid is not None:
+        query["conversation_id"] = cid
+    docs = list(
+        collection("kisan_chats")
+        .find(query)
+        .sort([("created_at", DESCENDING), ("_id", DESCENDING)])
+        .limit(count)
+    )
+    docs.reverse()
+    return docs
+
+
+def delete_kisan_messages_after(user_id: Any, conversation_id: Any, after: datetime) -> int:
+    """Remove the messages saved after the given time (used by regenerate)."""
+    uid = parse_object_id(user_id)
+    cid = parse_object_id(conversation_id)
+    if uid is None or cid is None:
+        return 0
+    return collection("kisan_chats").delete_all(
+        {"user_id": uid, "conversation_id": cid, "created_at": {"$gt": after}}
+    )
+
+
+def create_kisan_conversation(user_id: Any, title: str) -> ObjectId:
+    from models import kisan_conversation_document
+
+    uid = parse_object_id(user_id)
+    if uid is None:
+        raise StoreError("Could not save the chat.")
+    return collection("kisan_conversations").insert(
+        kisan_conversation_document(user_id=uid, title=title)
+    )
+
+
+def list_kisan_conversations(user_id: Any, limit: int = 50) -> List[Dict[str, Any]]:
+    uid = parse_object_id(user_id)
+    if uid is None:
+        return []
+    count = max(1, min(100, int(limit or 50)))
+    return list(
+        collection("kisan_conversations")
+        .find({"user_id": uid})
+        .sort([("updated_at", DESCENDING), ("_id", DESCENDING)])
+        .limit(count)
+    )
+
+
+def find_kisan_conversation(conversation_id: Any, user_id: Any) -> Optional[Dict[str, Any]]:
+    cid = parse_object_id(conversation_id)
+    uid = parse_object_id(user_id)
+    if cid is None or uid is None:
+        return None
+    return collection("kisan_conversations").find_one({"_id": cid, "user_id": uid})
+
+
+def rename_kisan_conversation(
+    conversation_id: Any, user_id: Any, title: str
+) -> Optional[Dict[str, Any]]:
+    cid = parse_object_id(conversation_id)
+    uid = parse_object_id(user_id)
+    if cid is None or uid is None:
+        return None
+    return collection("kisan_conversations").update(
+        {"_id": cid, "user_id": uid},
+        {"$set": {"title": title, "updated_at": utcnow()}},
+    )
+
+
+def touch_kisan_conversation(
+    conversation_id: Any, user_id: Any, *, last_message: Optional[str] = None, added: int = 1
+) -> None:
+    cid = parse_object_id(conversation_id)
+    uid = parse_object_id(user_id)
+    if cid is None or uid is None:
+        return
+    update: Dict[str, Any] = {"$set": {"updated_at": utcnow()}, "$inc": {"message_count": int(added)}}
+    if last_message is not None:
+        update["$set"]["last_message"] = last_message[:160]
+    collection("kisan_conversations").update({"_id": cid, "user_id": uid}, update)
+
+
+def delete_kisan_conversation(conversation_id: Any, user_id: Any) -> bool:
+    cid = parse_object_id(conversation_id)
+    uid = parse_object_id(user_id)
+    if cid is None or uid is None:
+        return False
+    gone = collection("kisan_conversations").delete({"_id": cid, "user_id": uid})
+    if gone is None:
+        return False
+    collection("kisan_chats").delete_all({"user_id": uid, "conversation_id": cid})
+    return True
+
+
+def delete_all_kisan_conversations(user_id: Any) -> int:
+    uid = parse_object_id(user_id)
+    if uid is None:
+        return 0
+    count = collection("kisan_conversations").delete_all({"user_id": uid})
+    collection("kisan_chats").delete_all({"user_id": uid})
+    return count
+
+
+def adopt_legacy_kisan_messages(user_id: Any) -> Optional[Dict[str, Any]]:
+    """Put old chat messages (saved before chat history existed) in one chat."""
+    uid = parse_object_id(user_id)
+    if uid is None:
+        return None
+    col = collection("kisan_chats")
+    old = list(
+        col.find({"user_id": uid, "conversation_id": None}).sort([("created_at", ASCENDING), ("_id", ASCENDING)])
+    )
+    if not old:
+        return None
+    first_user = next((m for m in old if m.get("role") == "user"), old[0])
+    title = str(first_user.get("text") or "Earlier chat").strip()[:60] or "Earlier chat"
+    last = old[-1]
+    now = utcnow()
+    from models import kisan_conversation_document
+
+    doc = kisan_conversation_document(user_id=uid, title=title, now=old[0].get("created_at") or now)
+    doc["updated_at"] = last.get("created_at") or now
+    doc["last_message"] = str(last.get("text") or "")[:160]
+    doc["message_count"] = len(old)
+    conversation_id = collection("kisan_conversations").insert(doc)
+    col.update_all(
+        {"user_id": uid, "conversation_id": None}, {"$set": {"conversation_id": conversation_id}}
+    )
+    return find_kisan_conversation(conversation_id, uid)
 
 
 # ----------------------------------------------------- alert subscriptions
@@ -912,13 +1021,13 @@ def save_alert_subscription(
             "user_id": uid,
             "created_at": now,
             "last_alert_at": None,
+            "last_severe_alert_at": None,
         },
     }
-    return collection("alert_subscriptions").find_one_and_update(
+    return collection("alert_subscriptions").update(
         {"user_id": uid},
         update,
         upsert=True,
-        return_document=ReturnDocument.AFTER,
     )
 
 
@@ -932,28 +1041,55 @@ def update_alert_subscription(
         return get_alert_subscription(uid)
     update = dict(fields)
     update["updated_at"] = utcnow()
-    return collection("alert_subscriptions").find_one_and_update(
+    return collection("alert_subscriptions").update(
         {"user_id": uid},
         {"$set": update},
-        return_document=ReturnDocument.AFTER,
     )
+
+
+def unsubscribe_alert_email(user_id: Any, email: str) -> Optional[Dict[str, Any]]:
+    """Remove one address from a subscription via an unsubscribe link.
+
+    When the last address is removed the subscription is also deactivated so
+    no alert cycle picks it up again.
+    """
+    uid = parse_object_id(user_id)
+    normalized = str(email or "").strip().lower()
+    if uid is None or not normalized:
+        return None
+    now = utcnow()
+    doc = collection("alert_subscriptions").update(
+        {"user_id": uid, "emails": normalized},
+        {
+            "$pull": {"emails": normalized},
+            "$set": {"updated_at": now},
+        },
+    )
+    if doc is None:
+        return None
+    if not doc.get("emails"):
+        doc = collection("alert_subscriptions").update(
+            {"_id": doc["_id"]},
+            {"$set": {"is_active": False, "updated_at": utcnow()}},
+        )
+    return doc
 
 
 def deactivate_alert_subscription(user_id: Any) -> bool:
     uid = parse_object_id(user_id)
     if uid is None:
         return False
-    result = collection("alert_subscriptions").update_one(
+    result = collection("alert_subscriptions").update(
         {"user_id": uid}, {"$set": {"is_active": False, "updated_at": utcnow()}}
     )
-    return result.modified_count == 1
+    return result is not None
 
 
 def list_alert_subscriptions(
     page: int = 1, per_page: int = 20
 ) -> Tuple[List[Dict[str, Any]], int]:
     skip, limit = _page(page, per_page)
-    total = collection("alert_subscriptions").count_documents({})
+    total = collection("alert_subscriptions").count({})
     docs = (
         collection("alert_subscriptions")
         .find({})
@@ -970,6 +1106,12 @@ def get_user_subscriptions(user_id: Any) -> List[Dict[str, Any]]:
 
 
 def subscriptions_for_alerts() -> List[Dict[str, Any]]:
+    """Return active subscriptions that can receive a new alert right now.
+
+    A subscription is due when it has at least one saved email address and either
+    no alert has been sent today (UTC) or no *severe* alert has been sent today,
+    which lets a later severe warning bypass the once-per-day cap.
+    """
     now = utcnow()
     start_of_day = datetime(now.year, now.month, now.day, tzinfo=timezone.utc)
     query = {
@@ -981,31 +1123,37 @@ def subscriptions_for_alerts() -> List[Dict[str, Any]]:
             {"last_alert_at": {"$exists": False}},
             {"last_alert_at": None},
             {"last_alert_at": {"$lt": start_of_day}},
+            {"last_severe_alert_at": {"$exists": False}},
+            {"last_severe_alert_at": None},
+            {"last_severe_alert_at": {"$lt": start_of_day}},
         ],
     }
     return list(collection("alert_subscriptions").find(query))
 
 
-def update_last_alert(user_id: Any, when: Optional[datetime] = None) -> None:
+def update_last_alert(
+    user_id: Any, *, severe: bool = False, when: Optional[datetime] = None
+) -> None:
     uid = parse_object_id(user_id)
     if uid is None:
         return
-    collection("alert_subscriptions").update_one(
-        {"user_id": uid},
-        {"$set": {"last_alert_at": when or utcnow(), "updated_at": utcnow()}},
-    )
+    now = when or utcnow()
+    fields: Dict[str, Any] = {"last_alert_at": now, "updated_at": now}
+    if severe:
+        fields["last_severe_alert_at"] = now
+    collection("alert_subscriptions").update({"user_id": uid}, {"$set": fields})
 
 
 # ------------------------------------------------------ notification logs
 def add_notification_log(document: Dict[str, Any]) -> ObjectId:
-    return collection("notification_logs").insert_one(document).inserted_id
+    return collection("notification_logs").insert(document)
 
 
 def update_notification_log(log_id: Any, fields: Dict[str, Any]) -> None:
     oid = parse_object_id(log_id)
     if oid is None or not fields:
         return
-    collection("notification_logs").update_one({"_id": oid}, {"$set": fields})
+    collection("notification_logs").update({"_id": oid}, {"$set": fields})
 
 
 def list_notification_logs(
@@ -1021,7 +1169,7 @@ def list_notification_logs(
     if notification_type:
         query["notification_type"] = notification_type
     skip, limit = _page(page, per_page)
-    total = collection("notification_logs").count_documents(query)
+    total = collection("notification_logs").count(query)
     docs = (
         collection("notification_logs")
         .find(query)
@@ -1034,7 +1182,7 @@ def list_notification_logs(
 
 # ----------------------------------------------------------------- reports
 def create_report(document: Dict[str, Any]) -> ObjectId:
-    return collection("reports").insert_one(document).inserted_id
+    return collection("reports").insert(document)
 
 
 def find_report(report_id: Any, user_id: Any) -> Optional[Dict[str, Any]]:
@@ -1060,7 +1208,7 @@ def list_reports(
     if oid is not None:
         query["user_id"] = oid
     skip, limit = _page(page, per_page)
-    total = collection("reports").count_documents(query)
+    total = collection("reports").count(query)
     docs = (
         collection("reports")
         .find(query)
@@ -1071,17 +1219,63 @@ def list_reports(
     return list(docs), total
 
 
+# ------------------------------------------------- scheduled reports
+def upsert_report_schedule(user_id: Any, fields: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    uid = parse_object_id(user_id)
+    if uid is None:
+        return None
+    now = utcnow()
+    update = dict(fields)
+    update["updated_at"] = now
+    return collection("report_schedules").update(
+        {"user_id": uid},
+        {"$set": update, "$setOnInsert": {"user_id": uid, "created_at": now}},
+        upsert=True,
+    )
+
+
+def get_report_schedule(user_id: Any) -> Optional[Dict[str, Any]]:
+    uid = parse_object_id(user_id)
+    if uid is None:
+        return None
+    return collection("report_schedules").find_one({"user_id": uid})
+
+
+def delete_report_schedule(user_id: Any) -> bool:
+    uid = parse_object_id(user_id)
+    if uid is None:
+        return False
+    return collection("report_schedules").delete({"user_id": uid}) is not None
+
+
+def due_report_schedules(now: datetime) -> List[Dict[str, Any]]:
+    return list(
+        collection("report_schedules")
+        .find({"is_active": True, "next_run_at": {"$lte": now}})
+        .sort("next_run_at", ASCENDING)
+        .limit(50)
+    )
+
+
+def update_report_schedule(schedule_id: Any, fields: Dict[str, Any]) -> None:
+    oid = parse_object_id(schedule_id)
+    if oid is None or not fields:
+        return
+    update = dict(fields)
+    update["updated_at"] = utcnow()
+    collection("report_schedules").update({"_id": oid}, {"$set": update})
+
+
 # ------------------------------------------------------------- search logs
 def insert_search_logs(documents: List[Dict[str, Any]]) -> int:
     if not documents:
         return 0
-    result = collection("search_logs").insert_many(documents, ordered=True)
-    return len(result.inserted_ids)
+    return len(collection("search_logs").insert_all(documents))
 
 
 def list_search_logs(page: int = 1, per_page: int = 20) -> Tuple[List[Dict[str, Any]], int]:
     skip, limit = _page(page, per_page)
-    total = collection("search_logs").count_documents({})
+    total = collection("search_logs").count({})
     docs = (
         collection("search_logs")
         .find({})
@@ -1097,7 +1291,7 @@ def acquire_lock(key: str, owner: str, ttl_seconds: int) -> bool:
     now = utcnow()
     expires = now + timedelta(seconds=max(5, int(ttl_seconds)))
     try:
-        doc = collection("scheduler_locks").find_one_and_update(
+        doc = collection("scheduler_locks").update(
             {
                 "key": key,
                 "$or": [
@@ -1107,12 +1301,11 @@ def acquire_lock(key: str, owner: str, ttl_seconds: int) -> bool:
             },
             {"$set": {"owner": owner, "lease_expires_at": expires, "updated_at": now}},
             upsert=True,
-            return_document=ReturnDocument.AFTER,
         )
-    except DuplicateKeyError:
+    except DuplicateValueError:
         return False
     return bool(doc and doc.get("owner") == owner)
 
 
 def release_lock(key: str, owner: str) -> None:
-    collection("scheduler_locks").delete_one({"key": key, "owner": owner})
+    collection("scheduler_locks").delete({"key": key, "owner": owner})

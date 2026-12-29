@@ -1,0 +1,66 @@
+<div
+  class="bh-modal bh-modal-red"
+  id="bhAlertModal"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="bhAlertTitle"
+  data-testid="email-alert-modal"
+>
+  <div class="bh-modal-card">
+    <button type="button" class="bh-modal-close" data-testid="email-alert-modal-close" aria-label="Close">×</button>
+    <h3 id="bhAlertTitle">Send Alert</h3>
+    <p class="lede">
+      Send alert messages as warnings of weather and other alerts in this tab. Add up to 3 email addresses to send the alert email
+      from TeamVasudha.
+    </p>
+    <form id="bhAlertForm" autocomplete="off">
+      <div class="bh-form-row">
+        <label for="bhAlertType">Alert type</label>
+        <select id="bhAlertType" data-testid="alert-type-select">
+          <option value="weather">Weather warning</option>
+          <option value="other">Other alert</option>
+        </select>
+      </div>
+      <div class="bh-form-row">
+        <label for="bhAlertSubject">Subject (optional)</label>
+        <input
+          type="text"
+          id="bhAlertSubject"
+          data-testid="alert-subject-input"
+          maxlength="120"
+          placeholder="e.g. Heavy rain warning for Guntur"
+        />
+      </div>
+      <div class="bh-form-row">
+        <label for="bhAlertMessage">Alert message</label>
+        <textarea
+          id="bhAlertMessage"
+          data-testid="alert-message-input"
+          rows="4"
+          maxlength="1500"
+          placeholder="Write the warning or alert message here."
+          required=""
+        ></textarea>
+      </div>
+      <div class="bh-form-row">
+        <label for="bhAlertEmail1">Email address 1</label>
+        <input type="email" id="bhAlertEmail1" data-testid="alert-email-1" placeholder="name@example.com" required="" />
+      </div>
+      <div class="bh-form-row">
+        <label for="bhAlertEmail2">Email address 2 (optional)</label>
+        <input type="email" id="bhAlertEmail2" data-testid="alert-email-2" placeholder="second@example.com" />
+      </div>
+      <div class="bh-form-row">
+        <label for="bhAlertEmail3">Email address 3 (optional)</label>
+        <input type="email" id="bhAlertEmail3" data-testid="alert-email-3" placeholder="third@example.com" />
+      </div>
+      <div class="bh-form-row">
+        <label for="bhAlertVillage">Village (optional)</label>
+        <input type="text" id="bhAlertVillage" data-testid="alert-village-input" placeholder="Village or place" />
+      </div>
+      <button type="submit" class="bh-btn-primary" data-testid="alert-submit-btn">Send alert email</button>
+      <p class="bh-form-err" id="bhAlertErr" data-testid="alert-error"></p>
+      <p class="bh-form-ok" id="bhAlertOk" data-testid="alert-success"></p>
+    </form>
+  </div>
+</div>
