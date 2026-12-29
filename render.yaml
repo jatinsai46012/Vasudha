@@ -1,0 +1,53 @@
+# Render deployment manifest for Vasudha
+# https://render.com/docs/yaml
+#
+# Push this file to GitHub, then go to Render -> "Blueprint" to create both
+# services at once from this repo.
+#
+# After the first deploy, set the remaining secret env vars in the Render
+# dashboard (MONGODB_URI, GROQ_API_KEY, SMTP_PASSWORD, ADMIN_PASSWORD, etc.).
+
+version: "1"
+
+services:
+  # ------------------------------------------------------------------
+  # Backend API — Flask (gunicorn in production)
+  # ------------------------------------------------------------------
+  - type: web
+    name: vasudha-backend
+    env: python
+    region: ohio
+    branch: main
+    rootDir: bhoomi-backend
+    buildCommand: "pip install -r requirements.txt"
+    startCommand: "gunicorn server:app"
+    # Render assigns $PORT automatically; config.py reads it from env (override=False on dotenv).
+    envVars:
+      - key: HOST
+        value: "0.0.0.0"
+      - key: FLASK_ENV
+        value: production
+      - key: TRUST_PROXY_HEADERS
+        value: "true"
+      - key: ALERT_SCHEDULER_IN_APP
+        value: "true"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: JWT_SECRET_KEY
+        generateValue: true
+    # Add these manually in the Render dashboard (see the guide below):
+    #   MONGODB_URI, MONGODB_DATABASE
+    #   GROQ_API_KEY or GOOGLE_API_KEY
+    #   SMTP_USERNAME, SMTP_PASSWORD, SMTP_FROM_EMAIL
+    #   ADMIN_EMAIL, ADMIN_PASSWORD
+    #   FRONTEND_URL       (set to your frontend service URL, e.g. https://vasudha-frontend.onrender.com)
+    #   CORS_ORIGINS       (same as FRONTEND_URL)
+
+  # ------------------------------------------------------------------
+  # Frontend — static HTML (no build step)
+  # ------------------------------------------------------------------
+  - type: static
+    name: vasudha-frontend
+    region: ohio
+    branch: main
+    rootDir: frontend
