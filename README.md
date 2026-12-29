@@ -166,3 +166,5 @@ Each page in `frontend/` is an outline. A line such as `<!-- @include sections/a
 - **Smoothness:** `shared/pace.js` rests animations that are off the screen, keeps the effects canvases small, and lowers only the drawing resolution when a computer cannot keep up.
 - **Map data:** district borders are joined from mandal boundaries published at github.com/datta07/INDIAN-SHAPEFILES; rivers are from Natural Earth. District changes follow the notification of 31 December 2025.
 - **Fonts:** Anek Latin, Anek Telugu, Hind Guntur and IBM Plex Mono, all under the Open Font License, stored in `assets/fonts`.
+#   V a s u d h a  
+ 
