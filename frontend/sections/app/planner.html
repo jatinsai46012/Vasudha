@@ -1,0 +1,60 @@
+<section id="wplan" aria-labelledby="wpTitle" data-testid="weather-planner">
+  <div class="wrap">
+    <div class="out-head" style="padding-bottom: 0">
+      <p class="eyebrow"><span class="en">Step 04 · Weather planner </span><span class="te" lang="te">· వాతావరణ ప్రణాళిక</span></p>
+      <h2 id="wpTitle" style="margin-top: 14px">
+        <span class="en">Weather for the whole crop cycle.</span><span class="te te-sub" lang="te">పంట కాలమంతా వాతావరణం.</span>
+      </h2>
+      <p class="lede" style="margin-top: 16px; max-width: 64ch">
+        Pick a crop and a sowing date. VASUDHA replays 25 years of local rain, heat and cold against your soil and water source,
+        blends in the live 16-day forecast and the seasonal outlook, then shows what is likely to go wrong, when, and what to do
+        about it.
+      </p>
+    </div>
+    <div class="wp-ctl">
+      <div class="field">
+        <label for="wpCrop"><span class="en">Crop </span><span class="te" lang="te">· పంట</span></label>
+        <select class="ctl" id="wpCrop"></select>
+      </div>
+      <div class="field">
+        <label for="wpDate"><span class="en">Sowing / planting date </span><span class="te" lang="te">· విత్తే తేదీ</span></label>
+        <input class="ctl" id="wpDate" type="date" />
+      </div>
+      <div class="wp-btns">
+        <button class="btn btn-primary" id="wpRun" type="button">
+          <span><span class="en">Calculate outlook </span><span class="te" lang="te">· అంచనా</span></span>
+        </button>
+        <button class="btn btn-ghost" id="wpScan" type="button">Find best sowing window</button>
+        <button class="btn btn-ghost" id="wpToday" type="button">Sow today</button>
+      </div>
+    </div>
+    <p class="wp-note" id="wpNote"></p>
+    <p class="err" id="wpErr" role="alert"></p>
+    <div class="wp-status" id="wpStatus" role="status" aria-live="polite"></div>
+    <div id="wpBody" data-testid="wp-body"></div>
+    <div class="bh-panel" id="bhTasksPanel" data-testid="planner-tasks-panel">
+      <div class="sec-head">
+        <div>
+          <p class="eyebrow">Saved tasks</p>
+          <h3 style="margin-top: 8px">Crop calendar on your account</h3>
+        </div>
+        <p class="eyebrow num" id="bhTasksMeta"></p>
+      </div>
+      <p class="hint">
+        Save the weather plan above as a task to track sowing and field work. Mark tasks done, reopen or cancel them, or delete
+        them from your calendar.
+      </p>
+      <div class="bh-task-add">
+        <button class="btn btn-ghost" type="button" id="bhAddTask" data-testid="add-task-btn">
+          Save this weather plan as a task
+        </button>
+        <a class="btn btn-ghost" href="/api/planner/tasks/export.ics" data-testid="tasks-ics-link" download>
+          Download calendar (.ics)
+        </a>
+      </div>
+      <p class="bh-form-err" id="bhTasksErr" role="alert" aria-live="polite"></p>
+      <p class="bh-form-ok" id="bhTasksOk" role="status" aria-live="polite"></p>
+      <div class="bh-records-list" id="bhTasksList" data-testid="tasks-list"><p class="bh-empty">Loading tasks…</p></div>
+    </div>
+  </div>
+</section>

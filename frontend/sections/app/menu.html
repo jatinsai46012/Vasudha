@@ -1,0 +1,188 @@
+<nav class="bh-nav" id="bhNav" aria-label="VASUDHA pages" data-testid="app-nav">
+  <button type="button" class="bh-brand" id="bhBrand" aria-label="VASUDHA, go to the top of the page">
+    <svg viewBox="0 0 64 64" aria-hidden="true">
+      <circle class="bb-r" cx="32" cy="32" r="26" fill="none" stroke="#ffc46b" stroke-width="3" />
+      <path class="bb-s" d="M32 49V28" stroke="#e8c46a" stroke-width="3.2" stroke-linecap="round" />
+      <path class="bb-l" d="M32 40c-6-1-10-6-10-13 6 0 10 5 10 13Z" fill="#6aa84f" />
+      <path class="bb-l b" d="M32 36c6-1 10-6 10-13-6 0-10 5-10 13Z" fill="#a4d468" />
+    </svg>
+    <span class="bh-brand-t">VASUDHA</span>
+  </button>
+  <div class="bh-tabs" id="bhTabs">
+    <span class="bh-pill" id="bhPill" aria-hidden="true"><i></i></span>
+    <button type="button" class="bh-tab" data-go="hero" data-testid="nav-hero" style="--i: 0">
+      <span class="ic"
+        ><svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.9"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M3 11.5 12 4l9 7.5" />
+          <path d="M5.5 10v9.5h13V10" />
+          <path d="M10 19.5v-5h4v5" /></svg></span
+      ><span class="lb"><span class="en">Home</span><span class="te" lang="te">హోమ్</span></span>
+    </button>
+    <button type="button" class="bh-tab" data-go="chapters" data-testid="nav-chapters" style="--i: 1">
+      <span class="ic"
+        ><svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.9"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M4 5.5c2.8-1 5.4-1 8 .8 2.6-1.8 5.2-1.8 8-.8v13c-2.8-1-5.4-1-8 .8-2.6-1.8-5.2-1.8-8-.8z" />
+          <path d="M12 6.3v13" /></svg></span
+      ><span class="lb"><span class="en">Story</span><span class="te" lang="te">కథ</span></span>
+    </button>
+    <button type="button" class="bh-tab" data-go="work" data-testid="nav-work" style="--i: 2">
+      <span class="ic"
+        ><svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.9"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M12 21v-8" />
+          <path d="M12 13c0-4 2.8-7 7-7 0 4-2.8 7-7 7z" />
+          <path d="M12 15c0-3-2.2-5.2-5.5-5.2 0 3 2.2 5.2 5.5 5.2z" /></svg></span
+      ><span class="lb"><span class="en">Field</span><span class="te" lang="te">పొలం</span></span>
+    </button>
+    <button type="button" class="bh-tab" data-go="out" data-testid="nav-out" style="--i: 3">
+      <span class="ic"
+        ><svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.9"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M4 20h16" />
+          <path d="M7 20v-7" />
+          <path d="M12 20V6" />
+          <path d="M17 20v-10" /></svg></span
+      ><span class="lb"><span class="en">Results</span><span class="te" lang="te">ఫలితాలు</span></span>
+    </button>
+    <button type="button" class="bh-tab" data-go="wplan" data-testid="nav-wplan" style="--i: 4">
+      <span class="ic"
+        ><svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.9"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <rect x="3.5" y="5" width="17" height="15.5" rx="3" />
+          <path d="M3.5 10h17M8 3v4M16 3v4" />
+          <path d="M8 14.5h3M13 14.5h3M8 17.5h3" /></svg></span
+      ><span class="lb"><span class="en">Planner</span><span class="te" lang="te">ప్రణాళిక</span></span>
+    </button>
+    <button type="button" class="bh-tab" data-go="kisan" data-testid="nav-kisan" style="--i: 5">
+      <span class="ic"
+        ><svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.9"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M4 5.5h16v10.5h-4.5L12 19.5 9.5 16H4z" />
+          <path d="M8.5 9.5h7M8.5 12.5h4.5" /></svg></span
+      ><span class="lb"><span class="en">Kisan Bot</span><span class="te" lang="te">కిసాన్ బాట్</span></span>
+    </button>
+  </div>
+  <div class="bh-tools">
+    <button type="button" class="bh-tab bh-help" id="bhHelp" aria-label="Guide me through the app">
+      <span class="ic"
+        ><svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.9"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M9 9.2a3.1 3.1 0 1 1 4.6 2.7c-1 .6-1.6 1.2-1.6 2.3v.4" />
+          <path d="M12 18.2v.1" />
+          <circle cx="12" cy="12" r="9.6" /></svg></span
+      ><span class="lb">Guide me</span>
+    </button>
+    <button type="button" class="bh-tab bh-tab-red" data-go="notifications" data-testid="nav-notifications" style="--i: 6">
+      <span class="ic"
+        ><svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.9"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.7 2.3H4.3z" />
+          <path d="M10 21h4" />
+          <circle cx="17.5" cy="6.5" r="2.5" fill="currentColor" stroke="none" /></svg></span
+      ><span class="lb"><span class="en">Notifications</span><span class="te" lang="te">సూచనలు</span></span>
+    </button>
+    <button type="button" class="bh-tab bh-tab-red" data-go="alerts" data-testid="nav-alerts" style="--i: 7">
+      <span class="ic"
+        ><svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.9"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M4 10v4h3l7 4.5v-13L7 10z" />
+          <path d="M17.5 9.2a4 4 0 0 1 0 5.6" />
+          <path d="M20 6.8a7.4 7.4 0 0 1 0 10.4" /></svg></span
+      ><span class="lb"><span class="en">Send Alert</span><span class="te" lang="te">అలర్ట్ పంపండి</span></span>
+    </button>
+    <button type="button" class="bh-tab" data-go="report" data-testid="nav-report" style="--i: 8">
+      <span class="ic"
+        ><svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.9"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M6 3.5h8l4 4v13H6z" />
+          <path d="M14 3.5v4h4" />
+          <path d="M9 12h6M9 15.5h6M9 8.5h2.5" /></svg></span
+      ><span class="lb"><span class="en">Report</span><span class="te" lang="te">నివేదిక</span></span>
+    </button>
+    <!-- Language toggle pill -->
+    <div id="bhLangPill" role="group" aria-label="Language" data-testid="lang-pill">
+      <button type="button" data-lang="en" class="on" data-testid="lang-en">EN</button>
+      <button type="button" data-lang="te" data-testid="lang-te" class="">తె</button>
+    </div>
+    <div class="bh-user">
+      <span class="bh-ava" id="bhAva" aria-hidden="true">B</span>
+      <span class="bh-uname"><b id="bhUserName">VASUDHA user</b><small id="bhUserMail">Signed in</small></span>
+      <button type="button" class="bh-out" id="bhLogout" aria-label="Sign out" title="Sign out" data-testid="sign-out">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.9"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M10 4h8.5v16H10" />
+          <path d="M14.5 12H4" />
+          <path d="M7.5 8.5 4 12l3.5 3.5" />
+        </svg>
+      </button>
+    </div>
+  </div>
+</nav>

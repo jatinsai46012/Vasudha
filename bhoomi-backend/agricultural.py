@@ -9,6 +9,7 @@ Endpoints (all require an authenticated, email-verified user):
 
   POST   /api/planner/tasks
   GET    /api/planner/tasks
+  GET    /api/planner/tasks/export.ics
   PUT    /api/planner/tasks/<id>
   DELETE /api/planner/tasks/<id>
 
@@ -18,9 +19,10 @@ ready for a future soil-analysis model.
 """
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
-from flask import Blueprint, g, request
+from flask import Blueprint, current_app, g, request
 from pydantic import ValidationError
 
 import db
@@ -33,6 +35,7 @@ from models import (
     PlannerTaskUpdate,
     agricultural_record_document,
     planner_task_document,
+    utcnow,
 )
 from validators import pydantic_error_dict, validate_iso_date, validate_object_id
 
@@ -290,6 +293,67 @@ def list_tasks():
         return api_error(str(exc), status=422, ok=False, error=str(exc))
     tasks = db.list_planner_tasks(user["_id"], date_from=date_from, date_to=date_to)
     return api_ok({"tasks": [serialize_task(t) for t in tasks]}, message="Planner tasks retrieved.", ok=True)
+
+
+def _ics_escape(value: Any) -> str:
+    """Escape text for an iCalendar field (RFC 5545)."""
+    text = str(value or "").replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,")
+    return text.replace("\r\n", "\\n").replace("\n", "\\n").replace("\r", "\\n")
+
+
+def _ics_line(line: str) -> str:
+    """Fold one iCalendar line at 74 characters (the next line starts with a space)."""
+    parts: List[str] = []
+    while len(line) > 74:
+        parts.append(line[:74])
+        line = " " + line[74:]
+    parts.append(line)
+    return "\r\n".join(parts)
+
+
+@agricultural_bp.get("/planner/tasks/export.ics")
+@auth_required
+def export_tasks_ics():
+    """Download the saved crop calendar as an iCalendar (.ics) file."""
+    user = g.current_user
+    tasks = db.list_planner_tasks(user["_id"])
+    # DTSTAMP must be the real UTC time (RFC 5545), not the Indian wall clock.
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    lines: List[str] = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//VASUDHA//Crop Calendar//EN",
+        "CALSCALE:GREGORIAN",
+        "METHOD:PUBLISH",
+        "X-WR-CALNAME:VASUDHA crop calendar",
+    ]
+    for task in tasks:
+        if task.get("status") == "cancelled":
+            continue
+        raw_date = str(task.get("task_date") or "").replace("-", "")
+        if len(raw_date) != 8 or not raw_date.isdigit():
+            continue
+        details: List[str] = []
+        if task.get("crop_name"):
+            details.append("Crop: " + str(task.get("crop_name")))
+        if task.get("notes"):
+            details.append(str(task.get("notes")))
+        details.append("Status: " + str(task.get("status") or "planned"))
+        lines += [
+            "BEGIN:VEVENT",
+            f"UID:{task.get('_id')}@vasudha",
+            f"DTSTAMP:{stamp}",
+            f"DTSTART;VALUE=DATE:{raw_date}",
+            f"SUMMARY:{_ics_escape(task.get('title') or 'Field task')}",
+            f"DESCRIPTION:{_ics_escape(chr(10).join(details))}",
+            "END:VEVENT",
+        ]
+    lines.append("END:VCALENDAR")
+    body = "\r\n".join(_ics_line(line) for line in lines) + "\r\n"
+    response = current_app.response_class(body, mimetype="text/calendar; charset=utf-8")
+    response.headers["Content-Disposition"] = 'attachment; filename="vasudha_crop_calendar.ics"'
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @agricultural_bp.put("/planner/tasks/<task_id>")

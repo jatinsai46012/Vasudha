@@ -1,0 +1,15 @@
+# Optional static-asset headers for hosts that serve the frontend/ folder
+# directly (for example Cloudflare Pages or Netlify).
+#
+# The real application is Flask: server.py already sends CSP, CORS, cache and
+# security headers on every response, including /api/*. This file is only a
+# fallback for static previews of landing.html / login.html / signup.html and
+# mirrors the CSP that server.py sends. A static host still cannot run the
+# backend (no /api/*, no auth gate, no email links).
+
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(self), microphone=(self), camera=()
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://archive-api.open-meteo.com https://seasonal-api.open-meteo.com https://geocoding-api.open-meteo.com; frame-src 'self' about:; worker-src 'self' blob:; base-uri 'self'; form-action 'self'; frame-ancestors 'none'

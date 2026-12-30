@@ -1,0 +1,141 @@
+.tabs {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  margin: 0 0 12px;
+  background: #e8f3dd;
+  border: 1px solid #cfe4bb;
+  border-radius: 14px;
+}
+.tabs button {
+  height: 38px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--mut);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
+}
+.tabs button[aria-pressed="true"] {
+  background: #2c6e31;
+  color: #fff;
+  box-shadow: 0 6px 14px rgba(44, 110, 49, 0.28);
+}
+.card-auth .auth-tag {
+  display: none;
+}
+.card-auth.mode-login .fgrid {
+  grid-template-columns: 1fr;
+}
+.card-auth.mode-login .fgrid > .field:not(:nth-child(3)),
+.card-auth.mode-login .meter,
+.card-auth.mode-login .hint,
+.card-auth.mode-login .field-code,
+.card-auth.mode-login .f-row {
+  display: none;
+}
+.card-auth.mode-login .fgrid > .field:nth-child(3) {
+  grid-column: 1/-1;
+}
+.card-auth.mode-signup .f-row {
+  display: none;
+}
+.card-auth.verifying .fgrid,
+.card-auth.verifying .field-pass {
+  display: none;
+}
+.field-code .inp-wrap {
+  padding-right: 8px;
+  gap: 8px;
+}
+.field-code .inp-wrap input {
+  flex: 1;
+  min-width: 0;
+  letter-spacing: 0.18em;
+  font-weight: 700;
+}
+.code-btn {
+  flex: none;
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid #b8d6a2;
+  border-radius: 10px;
+  background: #eef7e4;
+  color: #1f5a27;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background 0.25s,
+    border-color 0.25s;
+}
+.code-btn:hover {
+  background: #dff0cd;
+  border-color: #5a9a3c;
+}
+.code-btn:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.code-hint {
+  margin: 5px 0 0;
+  font-size: 12px;
+  color: var(--mut);
+}
+.verify-to {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #eef7e4;
+  border: 1px solid #cfe4bb;
+  font-size: 13px;
+  color: #17331f;
+  line-height: 1.5;
+  display: none;
+}
+.card-auth.verifying .verify-to {
+  display: block;
+}
+.auth-msg {
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--mut);
+}
+.auth-msg.ok {
+  color: #1f6a2a;
+  font-weight: 600;
+}
+.auth-msg.err {
+  color: #b3261e;
+  font-weight: 600;
+}
+.alt .linkbtn {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.card-auth.resetting .verify-to {
+  display: block;
+}
+.card-auth.mode-login.resetting .fgrid {
+  display: none;
+}
+.card-auth.mode-login.resetting .field-code,
+.card-auth.mode-login.resetting .field-pass {
+  display: block;
+}

@@ -43,6 +43,7 @@ from flask_jwt_extended import (
 )
 from pydantic import ValidationError
 
+from clock import ist_iso
 from config import Settings
 import db
 import email_service
@@ -55,7 +56,6 @@ from models import (
     ResetPasswordPayload,
     ResendVerificationPayload,
     VerifyEmailCodePayload,
-    VerifyEmailPayload,
     user_document,
     utcnow,
 )
@@ -93,8 +93,9 @@ CSRF_COOKIE_NAME = "bhoomi_csrf"
 
 # --------------------------------------------------------------- helpers
 def iso(value: Any) -> Any:
+    """Show a stored timestamp as ISO text with the Indian (+05:30) offset."""
     if isinstance(value, datetime):
-        return value.isoformat()
+        return ist_iso(value)
     return value
 
 
@@ -402,27 +403,21 @@ def _create_account(
         role="user",
         is_email_verified=False,
     )
-    token = generate_token(32)
-    token_hash = hash_token_sha256(token)
-    expires_at = utcnow() + timedelta(hours=settings.verification_token_hours)
     code = generate_otp(6)
     code_hash = hash_email_verification_code(email, code)
     code_expires_at = utcnow() + timedelta(minutes=settings.otp_ttl_minutes)
 
-    def _persist(session: Any = None) -> Any:
-        # Runs inside a MongoDB transaction when the server is a replica set;
-        # otherwise unique indexes keep the standalone database consistent.
-        new_id = db.create_user(document, session=session)
-        db.save_email_verification_token(new_id, token_hash, expires_at, session=session)
-        db.save_email_verification_code(new_id, code_hash, code_expires_at, session=session)
-        return new_id
-
     try:
-        user_id = db.run_in_transaction(_persist)
+        user_id = db.create_user_with_code(document, code_hash, code_expires_at)
     except db.DuplicateResourceError as exc:
         return None, None, exc.field
     user = db.find_user_by_id(user_id)
-    email_result = email_service.send_verification_email(user, token, code)
+    email_result = email_service.send_otp_email(
+        user["normalized_email"],
+        code,
+        name=user.get("full_name") or "Farmer",
+        purpose="verify",
+    )
     db.add_activity(
         user_id,
         "account_created",
@@ -431,6 +426,20 @@ def _create_account(
         {"verification_email_sent": bool(email_result.ok)},
     )
     return user, email_result, None
+
+
+def _registration_pending_response():
+    """Always the same 201 response, whether or not the email already exists."""
+    message = (
+        "Check your email for the next step. If this address is new, we sent a "
+        "6-digit verification code. If you already have an account, sign in with your password."
+    )
+    return api_ok(
+        {"pending": True},
+        message=message,
+        status=201,
+        ok=True,
+    )
 
 
 # --------------------------------------------------------------- register
@@ -456,13 +465,11 @@ def register():
         return api_error(first, errors=errors, status=422, ok=False, error=first)
 
     if db.email_exists(payload.email):
-        message = "An account with this email already exists. Try signing in or resetting your password."
-        return api_error(message, errors={"email": message}, status=409, ok=False, error=message)
+        return _registration_pending_response()
     if payload.phone_number and db.phone_exists(payload.phone_number):
-        message = "This phone number is already registered."
-        return api_error(message, errors={"phone_number": message}, status=409, ok=False, error=message)
+        return _registration_pending_response()
 
-    user, email_result, duplicate = _create_account(
+    user, _email_result, duplicate = _create_account(
         full_name=payload.full_name,
         village=payload.village,
         district=payload.district,
@@ -471,24 +478,9 @@ def register():
         password=payload.password,
     )
     if duplicate or user is None:
-        message = "An account with these details already exists. Try signing in."
-        return api_error(message, status=409, ok=False, error=message)
-
-    sent = bool(email_result and email_result.ok)
-    message = (
-        "Account created. Check your email for the 6-digit verification code, then enter it on the Sign up page."
-        if sent
-        else "Account created, but the verification email could not be sent. Try resending it later."
-    )
-    return api_ok(
-        {
-            "user": public_user(user),
-            "verification_email_sent": sent,
-        },
-        message=message,
-        status=201,
-        ok=True,
-    )
+        # Includes a concurrent duplicate registration; respond identically.
+        return _registration_pending_response()
+    return _registration_pending_response()
 
 
 # ------------------------------------------------------------------ login
@@ -538,8 +530,7 @@ def _legacy_login_create(body: Dict[str, Any], email: str, password: str):
     if user is None:
         if duplicate == "email":
             return None
-        message = "An account with these details already exists."
-        return api_error(message, status=409, ok=False, error=message)
+        return _legacy_verification_response()
 
     device, agent = _device()
     db.add_login_log(
@@ -551,10 +542,14 @@ def _legacy_login_create(body: Dict[str, Any], email: str, password: str):
         failure_reason="email_not_verified",
     )
     sent = bool(email_result and email_result.ok)
+    return _legacy_verification_response(sent=sent)
+
+
+def _legacy_verification_response(*, sent: Optional[bool] = None):
+    """One generic 403 for legacy sign-in/sign-up attempts, existing or not."""
     message = (
-        "Account created. Check your email for the verification link and 6-digit code, then verify and sign in."
-        if sent
-        else "Account created, but the verification email could not be sent. Contact support or try resending later."
+        "Check your email for the next step. If this address is new, we sent a "
+        "6-digit verification code. If you already have an account, sign in with your password."
     )
     return api_error(
         message,
@@ -563,8 +558,7 @@ def _legacy_login_create(body: Dict[str, Any], email: str, password: str):
         error=message,
         data={
             "requires_verification": True,
-            "account_created": True,
-            "verification_email_sent": sent,
+            "verification_email_sent": bool(sent) if sent is not None else False,
         },
     )
 
@@ -594,10 +588,11 @@ def login():
     device, agent = _device()
     ip = client_ip()
     user = db.find_user_by_email(email)
+    legacy_signup = any(key in body for key in ("name", "place", "phone"))
 
     if user is None:
-        # Existing frontend experience: first-time sign-in creates the account.
-        if any(key in body for key in ("name", "place", "phone")):
+        # Existing legacy frontend experience: first-time sign-in creates the account.
+        if legacy_signup:
             outcome = _legacy_login_create(body, email, raw_password)
             if outcome is not None:
                 return outcome
@@ -626,6 +621,8 @@ def login():
             device_information=device,
             failure_reason="account_locked",
         )
+        if legacy_signup:
+            return _legacy_verification_response()
         message = "Too many failed attempts. Try again later."
         return api_error(message, status=429, ok=False, error=message)
 
@@ -640,6 +637,8 @@ def login():
             device_information=device,
             failure_reason="invalid_credentials",
         )
+        if legacy_signup:
+            return _legacy_verification_response()
         return api_error(
             "Invalid email or password.", status=401, ok=False, error="Invalid email or password."
         )
@@ -653,6 +652,8 @@ def login():
             device_information=device,
             failure_reason="account_inactive",
         )
+        if legacy_signup:
+            return _legacy_verification_response()
         message = "This account is not active. Contact support."
         return api_error(message, status=403, ok=False, error=message)
 
@@ -865,43 +866,6 @@ def me():
     return api_ok({"user": safe}, message="Authenticated.", ok=True, user=safe)
 
 
-def verify_email_with_token(token: str) -> Tuple[bool, str]:
-    """Shared by POST /api/auth/verify-email and GET /verify-email."""
-    token_hash = hash_token_sha256(token)
-    doc, status = db.consume_email_verification_token(token_hash)
-    if status == "used":
-        return False, "This verification link was already used."
-    if status == "expired":
-        return False, "This verification link has expired. Request a new one."
-    if status != "ok" or not doc:
-        return False, "Invalid verification link."
-    user = db.find_user_by_id(doc.get("user_id"))
-    if not user:
-        return False, "Invalid verification link."
-    if user.get("is_email_verified"):
-        return True, "Email is already verified."
-    db.mark_email_verified(user["_id"])
-    db.delete_email_verification_code(user["_id"])
-    db.add_activity(user["_id"], "email_verified", "Email address verified", client_ip())
-    return True, "Email verified. You can now sign in."
-
-
-@auth_bp.post("/auth/verify-email")
-@limiter.limit("20 per minute")
-def verify_email():
-    body = _json_body()
-    if body is None:
-        return api_error("Invalid request.", status=400, ok=False, error="Invalid request.")
-    try:
-        payload = VerifyEmailPayload.model_validate(body)
-    except ValidationError as exc:
-        return _validation_failed(exc)
-    ok, message = verify_email_with_token(payload.token)
-    if ok:
-        return api_ok({"verified": True}, message=message, ok=True)
-    return api_error(message, status=400, ok=False, error=message)
-
-
 @auth_bp.post("/auth/verify-email-code")
 @limiter.limit("20 per minute")
 def verify_email_code():
@@ -934,7 +898,6 @@ def verify_email_code():
     )
     if status == "ok":
         db.mark_email_verified(user["_id"])
-        db.delete_email_verification_tokens(user["_id"])
         db.delete_email_verification_code(user["_id"])
         db.add_activity(user["_id"], "email_verified", "Email address verified", client_ip())
         return api_ok(
@@ -972,21 +935,20 @@ def resend_verification():
     generic = "If that email is registered and not verified, a new verification email will arrive shortly."
     user = db.find_user_by_email(payload.email)
     if user and user.get("is_active") and not user.get("is_email_verified"):
-        last = db.latest_email_token_created_at(user["_id"])
+        last = db.latest_email_code_created_at(user["_id"])
         if last is None or (utcnow() - last).total_seconds() >= settings.resend_cooldown_seconds:
-            token = generate_token(32)
             code = generate_otp(6)
-            db.save_email_verification_token(
-                user["_id"],
-                hash_token_sha256(token),
-                utcnow() + timedelta(hours=settings.verification_token_hours),
-            )
             db.save_email_verification_code(
                 user["_id"],
                 hash_email_verification_code(user["normalized_email"], code),
                 utcnow() + timedelta(minutes=settings.otp_ttl_minutes),
             )
-            email_service.send_verification_email(user, token, code)
+            email_service.send_otp_email(
+                user["normalized_email"],
+                code,
+                name=user.get("full_name") or "Farmer",
+                purpose="verify",
+            )
             db.add_activity(
                 user["_id"], "verification_resent", "Verification email requested", client_ip()
             )
@@ -1006,16 +968,22 @@ def forgot_password():
         return _validation_failed(exc)
 
     settings: Settings = current_app.config["SETTINGS"]
-    generic = "If that email is registered, a password reset link has been sent."
+    generic = "If that email is registered, a 6-digit password reset code has been sent."
     user = db.find_user_by_email(payload.email)
     if user and user.get("is_active"):
-        token = generate_token(32)
-        db.save_password_reset_token(
+        code = generate_otp(6)
+        db.save_password_reset_code(
             user["_id"],
-            hash_token_sha256(token),
+            hash_email_verification_code(user["normalized_email"], code),
             utcnow() + timedelta(minutes=settings.reset_token_minutes),
         )
-        email_service.send_password_reset_email(user, token)
+        email_service.send_otp_email(
+            user["normalized_email"],
+            code,
+            name=user.get("full_name") or "Farmer",
+            purpose="reset",
+            expires_minutes=settings.reset_token_minutes,
+        )
         db.add_activity(user["_id"], "password_reset_requested", "Password reset requested", client_ip())
     return api_ok({"requested": True}, message=generic, ok=True)
 
@@ -1041,14 +1009,31 @@ def reset_password():
         first = next(iter(errors.values()))
         return api_error(first, errors=errors, status=422, ok=False, error=first)
 
-    doc, status = db.consume_password_reset_token(hash_token_sha256(payload.token))
-    if status != "ok" or not doc:
-        message = "Invalid or expired reset link. Request a new one."
+    settings: Settings = current_app.config["SETTINGS"]
+    user = db.find_user_by_email(payload.email)
+    generic_invalid = "Invalid or expired reset code. Request a new one."
+    if not user or not user.get("is_active"):
+        return api_error(generic_invalid, status=400, ok=False, error=generic_invalid)
+    status, attempts_left = db.verify_password_reset_code(
+        user["_id"],
+        hash_email_verification_code(payload.email, payload.code),
+        settings.otp_max_attempts,
+    )
+    if status == "expired":
+        message = "This reset code has expired. Request a new one."
         return api_error(message, status=400, ok=False, error=message)
-    user = db.find_user_by_id(doc.get("user_id"))
-    if not user:
-        message = "Invalid or expired reset link. Request a new one."
+    if status == "too_many":
+        message = "Too many wrong attempts. Request a new code."
+        return api_error(message, status=429, ok=False, error=message)
+    if status == "missing":
+        message = "No reset code is active for this email. Request a new code."
         return api_error(message, status=400, ok=False, error=message)
+    if status != "ok":
+        message = "Invalid reset code. Check the email and try again."
+        return api_error(
+            message, status=400, ok=False, error=message, data={"attempts_left": attempts_left}
+        )
+    db.delete_password_reset_code(user["_id"])
 
     db.update_password_hash(user["_id"], hash_password(payload.new_password))
     sessions = db.list_active_sessions(user["_id"])

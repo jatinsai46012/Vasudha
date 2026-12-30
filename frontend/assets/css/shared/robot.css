@@ -1,0 +1,1009 @@
+/* VASUDHA Kisan Bot: flying body, flames, speech */
+.kb-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 26;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+.kb-layer.on {
+  opacity: 1;
+}
+.kb-fire {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+}
+.kb-body {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 50% 50%;
+  will-change: transform;
+  -webkit-tap-highlight-color: transparent;
+}
+/* only the painted robot catches the mouse, never the empty corners around it */
+.kbot {
+  pointer-events: none;
+}
+.kb-body.kb-tap .kbot .bob {
+  pointer-events: visiblePainted;
+  cursor: grab;
+  touch-action: none;
+}
+.kb-body.kb-tap .kbot .ring-f,
+.kb-body.kb-tap .kbot .ring-b,
+.kb-body.kb-tap .kbot .sparks,
+.kb-body.kb-tap .kbot .signal,
+.kb-body.kb-tap .kbot .holo,
+.kb-body.kb-tap .kbot .zzz,
+.kb-body.kb-tap .kbot .still-flame {
+  pointer-events: none;
+}
+body.kb-holding,
+body.kb-holding * {
+  cursor: grabbing !important;
+  -webkit-user-select: none !important;
+  user-select: none !important;
+}
+.kb-pop {
+  position: absolute;
+  left: 50%;
+  top: -6%;
+  margin-left: -0.5em;
+  font:
+    800 calc(var(--bw, 120px) * 0.34)/1 "Vasudha Display",
+    system-ui,
+    sans-serif;
+  color: #ffc46b;
+  text-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  pointer-events: none;
+}
+.kb-pop.on {
+  animation: kbPop 0.95s cubic-bezier(0.2, 1.6, 0.3, 1);
+}
+@keyframes kbPop {
+  0% {
+    opacity: 0;
+    transform: translateY(30%) scale(0.2) rotate(-20deg);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-46%) scale(1.15) rotate(6deg);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(-52%);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-110%);
+  }
+}
+.kb-layer.back .kb-body {
+  filter: brightness(0.82) saturate(0.92);
+}
+
+/* Body parts
+   Joints rotate in drawing units (view-box); small parts rotate in their own box (fill-box). */
+.kbot {
+  --spring: cubic-bezier(0.3, 1.5, 0.5, 1);
+  --drag: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.kbot .upper,
+.kbot .fore,
+.kbot .hand,
+.kbot .fg,
+.kbot .thumb,
+.kbot .pod,
+.kbot .head {
+  transform-box: view-box;
+}
+.kbot .ear,
+.kbot .tuft,
+.kbot .lf,
+.kbot .antenna-bulb,
+.kbot .bulb-halo,
+.kbot .core,
+.kbot .core-ring,
+.kbot .sprout,
+.kbot .bars rect,
+.kbot .noz-hot,
+.kbot .sparks,
+.kbot .signal,
+.kbot .holo,
+.kbot .zzz,
+.kbot .bob,
+.kbot .palm,
+.kbot .ear-led,
+.kbot .sweat,
+.kbot .covers path {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+
+/* turning: kisanbot.js slides the visor glass, face, chest and ears by different amounts, which reads as depth */
+
+/* flames and nozzles */
+.kbot .pod {
+  transition: transform 0.16s ease-out;
+}
+.kbot .pod-l {
+  transform-origin: 100px 294px;
+}
+.kbot .pod-r {
+  transform-origin: 200px 294px;
+}
+.kbot .noz-hot {
+  opacity: 0.8;
+  animation: kbHot 0.16s linear infinite alternate;
+}
+@keyframes kbHot {
+  from {
+    transform: scaleX(0.92);
+  }
+  to {
+    transform: scaleX(1.04);
+  }
+}
+.kbot .pod-led,
+.kbot .ear-led {
+  animation: kbLed 1.6s ease-in-out infinite;
+}
+@keyframes kbLed {
+  50% {
+    opacity: 0.3;
+  }
+}
+.kbot .hull-line {
+  stroke-dasharray: 14 8;
+  animation: kbDash 1.4s linear infinite;
+}
+@keyframes kbDash {
+  to {
+    stroke-dashoffset: -44;
+  }
+}
+.kbot .strip {
+  stroke-dasharray: 7 30;
+  animation: kbStrip 1.5s linear infinite;
+}
+@keyframes kbStrip {
+  from {
+    stroke-dashoffset: 37;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.kbot .under-glow {
+  opacity: 0.55;
+}
+.still-flame {
+  display: none;
+}
+.kb-still .still-flame {
+  display: inline;
+}
+.kbot .ring-b,
+.kbot .ring-f {
+  stroke-dasharray: 26 14 4 14;
+  animation: kbRing 2.2s linear infinite;
+}
+.kbot .ring-b {
+  opacity: 0.35;
+}
+.kbot .ring-f {
+  opacity: 0.7;
+}
+@keyframes kbRing {
+  to {
+    stroke-dashoffset: -116;
+  }
+}
+.kbot[data-emo="think"] .ring-f,
+.kbot[data-emo="think"] .ring-b,
+.kbot.power .ring-f,
+.kbot.power .ring-b {
+  animation-duration: 0.55s;
+  stroke-width: 4;
+  opacity: 1;
+}
+
+/* Arms: shoulder, elbow, wrist, fingers */
+.kbot .upper {
+  transform-origin: 88px 231px;
+  transform: rotate(calc(var(--ua, 7deg) + var(--drag) * 38deg));
+  transition: transform 0.5s var(--spring);
+}
+.kbot .fore {
+  transform-origin: 61.5px 257px;
+  transform: rotate(calc(var(--fa, -10deg) + var(--drag) * 16deg));
+  transition: transform 0.5s var(--spring);
+}
+.kbot .hand {
+  transform-origin: 49px 288px;
+  transform: rotate(var(--ha, -6deg));
+  transition: transform 0.5s var(--spring);
+}
+.kbot .armw-l .fore {
+  animation: kbFore 3.1s ease-in-out infinite;
+}
+.kbot .armw-r .fore {
+  animation: kbFore 3.6s ease-in-out -1.2s infinite;
+}
+@keyframes kbFore {
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+  50% {
+    rotate: 7deg;
+  }
+}
+.kbot .fg,
+.kbot .thumb {
+  transition: transform 0.35s var(--spring);
+}
+.kbot .f1 {
+  animation: kbFing 2.6s ease-in-out infinite;
+}
+.kbot .f2 {
+  animation: kbFing 2.6s ease-in-out -0.35s infinite;
+}
+.kbot .f3 {
+  animation: kbFing 2.6s ease-in-out -0.7s infinite;
+}
+@keyframes kbFing {
+  0%,
+  100% {
+    rotate: 3deg;
+  }
+  50% {
+    rotate: -9deg;
+  }
+}
+.kbot .palm {
+  animation: kbLed 1.2s ease-in-out infinite;
+}
+/* poses: --ua shoulder, --fa elbow, --ha wrist; the joints ease between them */
+.kbot[data-emo="happy"],
+.kbot[data-emo="wel"],
+.kbot[data-emo="strong"],
+.kbot[data-emo="star"] {
+  --ua: 16deg;
+  --fa: 112deg;
+  --ha: 4deg;
+}
+.kbot[data-emo="laugh"] {
+  --ua: -10deg;
+  --fa: -62deg;
+  --ha: -20deg;
+}
+.kbot[data-emo="love"] {
+  --ua: -14deg;
+  --fa: -104deg;
+  --ha: -16deg;
+}
+.kbot[data-emo="shy"] {
+  --ua: -8deg;
+  --fa: -128deg;
+  --ha: -24deg;
+}
+.kbot[data-emo="proud"],
+.kbot[data-emo="angry"],
+.kbot[data-emo="pout"] {
+  --ua: 34deg;
+  --fa: -92deg;
+  --ha: -8deg;
+}
+.kbot[data-emo="wow"] {
+  --ua: 10deg;
+  --fa: 138deg;
+  --ha: 14deg;
+}
+.kbot[data-emo="scared"] {
+  --ua: 2deg;
+  --fa: 158deg;
+  --ha: 20deg;
+}
+.kbot[data-emo="sad"],
+.kbot[data-emo="weak"],
+.kbot[data-emo="cry"] {
+  --ua: -8deg;
+  --fa: -14deg;
+  --ha: -14deg;
+}
+.kbot[data-emo="dizzy"],
+.kbot[data-emo="sleep"] {
+  --ua: -10deg;
+  --fa: 2deg;
+  --ha: 10deg;
+}
+.kbot[data-emo="held"] {
+  --ua: 58deg;
+  --fa: 86deg;
+  --ha: 0deg;
+}
+.kbot[data-emo="wow"] .f1,
+.kbot[data-emo="scared"] .f1,
+.kbot[data-emo="held"] .f1,
+.kbot[data-emo="star"] .f1,
+.kbot.wave .armw-r .f1,
+.kbot[data-emo="wel"] .f1,
+.kbot[data-emo="strong"] .f1,
+.kbot[data-emo="happy"] .f1 {
+  transform: rotate(17deg);
+}
+.kbot[data-emo="wow"] .f3,
+.kbot[data-emo="scared"] .f3,
+.kbot[data-emo="held"] .f3,
+.kbot[data-emo="star"] .f3,
+.kbot.wave .armw-r .f3,
+.kbot[data-emo="wel"] .f3,
+.kbot[data-emo="strong"] .f3,
+.kbot[data-emo="happy"] .f3 {
+  transform: rotate(-17deg);
+}
+.kbot[data-emo="wow"] .thumb,
+.kbot[data-emo="held"] .thumb,
+.kbot[data-emo="star"] .thumb,
+.kbot.wave .armw-r .thumb,
+.kbot[data-emo="wel"] .thumb,
+.kbot[data-emo="strong"] .thumb,
+.kbot[data-emo="happy"] .thumb {
+  transform: rotate(-34deg);
+}
+.kbot[data-emo="held"] .armw-l .fore {
+  animation: kbFlail 0.22s ease-in-out infinite alternate;
+}
+.kbot[data-emo="held"] .armw-r .fore {
+  animation: kbFlail 0.26s ease-in-out -0.1s infinite alternate;
+}
+@keyframes kbFlail {
+  from {
+    rotate: -24deg;
+  }
+  to {
+    rotate: 26deg;
+  }
+}
+.kbot[data-emo="laugh"] .bob {
+  animation: kbGiggle 0.17s ease-in-out infinite alternate;
+}
+@keyframes kbGiggle {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-5px) rotate(1.4deg);
+  }
+}
+.kbot[data-emo="love"] .bob,
+.kbot[data-emo="shy"] .bob {
+  animation: kbSway 1.5s ease-in-out infinite alternate;
+}
+@keyframes kbSway {
+  from {
+    transform: rotate(-4deg) translateX(-4px);
+  }
+  to {
+    transform: rotate(4deg) translateX(4px);
+  }
+}
+.kbot[data-emo="scared"] .bob {
+  animation: kbTremble 0.09s linear infinite alternate;
+}
+@keyframes kbTremble {
+  from {
+    transform: translateX(-1.6px);
+  }
+  to {
+    transform: translateX(1.6px);
+  }
+}
+/* one hand wipes the forehead, one hand covers a yawn, one finger salutes a wink */
+.kbot[data-emo="relief"] .armw-r .upper {
+  transform: rotate(20deg);
+}
+.kbot[data-emo="relief"] .armw-r .fore {
+  animation: kbWipe 0.5s ease-in-out infinite alternate;
+  transform: rotate(-196deg);
+}
+@keyframes kbWipe {
+  from {
+    rotate: -10deg;
+  }
+  to {
+    rotate: 16deg;
+  }
+}
+.kbot[data-emo="yawn"] .armw-r .upper {
+  transform: rotate(-2deg);
+}
+.kbot[data-emo="yawn"] .armw-r .fore {
+  animation: none;
+  transform: rotate(-160deg);
+}
+.kbot[data-emo="wink"] .armw-r .upper {
+  transform: rotate(30deg);
+}
+.kbot[data-emo="wink"] .armw-r .fore {
+  animation: none;
+  transform: rotate(-206deg);
+}
+.kbot[data-emo="talk"] .armw-l .fore {
+  animation: kbTalkArm 0.95s ease-in-out infinite alternate;
+}
+.kbot[data-emo="talk"] .armw-r .fore {
+  animation: kbTalkArm 1.2s ease-in-out -0.4s infinite alternate;
+}
+@keyframes kbTalkArm {
+  from {
+    rotate: 18deg;
+  }
+  to {
+    rotate: 74deg;
+  }
+}
+/* thinking: one hand to the chin */
+.kbot[data-emo="think"] .armw-r .upper {
+  transform: rotate(-4deg);
+}
+.kbot[data-emo="think"] .armw-r .fore {
+  animation: kbTap 1.1s ease-in-out infinite;
+  transform: rotate(-166deg);
+}
+@keyframes kbTap {
+  0%,
+  60%,
+  100% {
+    rotate: 0deg;
+  }
+  30% {
+    rotate: -7deg;
+  }
+}
+.kbot[data-emo="think"] .armw-r .hand {
+  transform: rotate(-18deg);
+}
+/* pointing hand */
+.kbot[data-emo="curious"] .armw-r .upper,
+.kbot[data-emo="email"] .armw-r .upper,
+.kbot[data-emo="phone"] .armw-r .upper {
+  transform: rotate(34deg);
+}
+.kbot[data-emo="curious"] .armw-r .fore,
+.kbot[data-emo="email"] .armw-r .fore,
+.kbot[data-emo="phone"] .armw-r .fore {
+  transform: rotate(58deg);
+}
+.kbot[data-emo="curious"] .armw-r .f1,
+.kbot[data-emo="curious"] .armw-r .f3,
+.kbot[data-emo="email"] .armw-r .f1,
+.kbot[data-emo="email"] .armw-r .f3 {
+  transform: scaleY(0.45);
+}
+/* privacy: hands up to the cheeks while a password is typed */
+.kbot[data-emo="password"] .upper {
+  transform: rotate(44deg);
+}
+.kbot[data-emo="password"] .fore {
+  animation: none;
+  transform: rotate(168deg);
+}
+.kbot[data-emo="password"] .hand {
+  transform: rotate(14deg);
+}
+.kbot[data-emo="peek"] .armw-l .upper {
+  transform: rotate(44deg);
+}
+.kbot[data-emo="peek"] .armw-l .fore {
+  animation: none;
+  transform: rotate(168deg);
+}
+
+/* Head: kisanface.js turns, tilts and draws the whole face */
+.kbot .head {
+  transform-box: view-box;
+  transform-origin: 150px 204px;
+}
+.kbot.typing .head {
+  animation: kbNod 0.34s ease;
+}
+@keyframes kbNod {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+.kbot .face,
+.kbot .face * {
+  transform-box: view-box;
+}
+/* glass */
+.kbot .face-light {
+  animation: kbFaceLight 3.2s ease-in-out infinite;
+}
+@keyframes kbFaceLight {
+  50% {
+    opacity: 1;
+  }
+}
+.kbot .visor-shine {
+  animation: kbShine 5.2s ease-in-out infinite;
+}
+@keyframes kbShine {
+  0%,
+  58% {
+    transform: translateX(-70px);
+  }
+  88%,
+  100% {
+    transform: translateX(130px);
+  }
+}
+.kbot .scan {
+  visibility: hidden;
+}
+.kbot[data-emo="think"] .scan,
+.kbot[data-emo="curious"] .scan {
+  visibility: visible;
+}
+.kbot .scan {
+  animation: kbScan 3.6s cubic-bezier(0.5, 0, 0.5, 1) infinite;
+}
+@keyframes kbScan {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.7;
+  }
+  86% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateY(84px);
+    opacity: 0;
+  }
+}
+.kbot[data-emo="think"] .scan,
+.kbot[data-emo="curious"] .scan {
+  animation-duration: 0.95s;
+}
+.kbot .covers path {
+  transition: transform 0.42s cubic-bezier(0.3, 1.2, 0.4, 1);
+}
+.kbot .covers {
+  visibility: hidden;
+  transition: visibility 0s 0.3s;
+}
+.kbot .covers path:nth-child(1) {
+  transform: translateX(-72px);
+}
+.kbot .covers path:nth-child(2) {
+  transform: translateX(72px);
+}
+.kbot .covers path:nth-child(n + 3) {
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.kbot[data-emo="password"] .covers {
+  visibility: visible;
+  transition-delay: 0s;
+}
+.kbot[data-emo="password"] .covers path {
+  transform: none;
+  opacity: 1;
+}
+.kbot .sweat {
+  opacity: 0;
+}
+.kbot[data-emo="weak"] .sweat,
+.kbot[data-emo="scared"] .sweat,
+.kbot[data-emo="relief"] .sweat {
+  opacity: 1;
+  animation: kbSweat 1.7s ease-in infinite;
+}
+@keyframes kbSweat {
+  0% {
+    transform: translateY(-4px);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+
+/* Small living parts */
+.kbot .ear {
+  animation: kbEar 5.8s ease-in-out infinite;
+}
+.kbot .ear-r {
+  animation-duration: 6.9s;
+  animation-delay: -1.4s;
+}
+@keyframes kbEar {
+  0%,
+  82%,
+  100% {
+    transform: none;
+  }
+  86% {
+    transform: scaleY(1.12);
+  }
+  91% {
+    transform: scaleY(0.94);
+  }
+}
+.kbot .tuft {
+  transform-origin: 50% 100%;
+  animation: kbTuft 1.9s ease-in-out infinite alternate;
+}
+@keyframes kbTuft {
+  from {
+    transform: rotate(-5deg);
+  }
+  to {
+    transform: rotate(5deg);
+  }
+}
+.kbot .lf-l {
+  transform-origin: 100% 100%;
+  animation: kbLeafL 1.3s ease-in-out infinite alternate;
+}
+.kbot .lf-r {
+  transform-origin: 0 100%;
+  animation: kbLeafR 1.5s ease-in-out infinite alternate;
+}
+@keyframes kbLeafL {
+  from {
+    transform: rotate(-9deg);
+  }
+  to {
+    transform: rotate(8deg);
+  }
+}
+@keyframes kbLeafR {
+  from {
+    transform: rotate(9deg);
+  }
+  to {
+    transform: rotate(-8deg);
+  }
+}
+.kbot[data-emo="sad"] .lf-l,
+.kbot[data-emo="weak"] .lf-l,
+.kbot[data-emo="sleep"] .lf-l,
+.kbot[data-emo="cry"] .lf-l,
+.kbot[data-emo="scared"] .lf-l {
+  animation: none;
+  transform: rotate(-48deg);
+}
+.kbot[data-emo="sad"] .lf-r,
+.kbot[data-emo="weak"] .lf-r,
+.kbot[data-emo="sleep"] .lf-r,
+.kbot[data-emo="cry"] .lf-r,
+.kbot[data-emo="scared"] .lf-r {
+  animation: none;
+  transform: rotate(48deg);
+}
+.kbot .antenna-bulb {
+  animation: kbBulb 1.8s ease-in-out infinite;
+}
+.kbot .bulb-halo {
+  animation: kbHalo 1.8s ease-in-out infinite;
+}
+@keyframes kbBulb {
+  50% {
+    transform: scale(1.2);
+  }
+}
+@keyframes kbHalo {
+  50% {
+    transform: scale(1.7);
+    opacity: 0.12;
+  }
+}
+.kbot[data-emo="think"] .antenna-bulb,
+.kbot[data-emo="talk"] .antenna-bulb,
+.kbot[data-emo="happy"] .antenna-bulb {
+  animation-duration: 0.5s;
+}
+.kbot .core {
+  animation: kbCore 1.5s ease-in-out infinite;
+}
+@keyframes kbCore {
+  50% {
+    transform: scale(1.14);
+  }
+}
+.kbot .core-ring {
+  animation: kbSpin 6s linear infinite;
+}
+@keyframes kbSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.kbot[data-emo="think"] .core-ring,
+.kbot.power .core-ring {
+  animation-duration: 0.9s;
+}
+.kbot .bars rect {
+  transform-origin: 50% 100%;
+  animation: kbBar 1.2s ease-in-out infinite;
+}
+.kbot .bars rect:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.kbot .bars rect:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes kbBar {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scaleY(0.4);
+  }
+  50% {
+    opacity: 1;
+    transform: scaleY(1.1);
+  }
+}
+.kbot .sprout {
+  transform-origin: 50% 100%;
+  animation: kbSprout 3.6s ease-in-out infinite;
+}
+@keyframes kbSprout {
+  50% {
+    transform: scale(1.14);
+  }
+}
+.kbot .sparks,
+.kbot .signal,
+.kbot .holo,
+.kbot .zzz {
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+.kbot[data-emo="wel"] .sparks,
+.kbot[data-emo="star"] .sparks,
+.kbot[data-emo="strong"] .sparks {
+  opacity: 1;
+  animation: kbSpark 1.1s ease-in-out infinite;
+}
+@keyframes kbSpark {
+  50% {
+    transform: scale(1.12) rotate(9deg);
+  }
+}
+.kbot[data-emo="listen"] .signal,
+.kbot[data-emo="think"] .signal,
+.kbot[data-emo="curious"] .signal,
+.kbot[data-emo="phone"] .signal {
+  opacity: 1;
+  animation: kbSig 0.9s ease-in-out infinite;
+}
+@keyframes kbSig {
+  50% {
+    opacity: 0.3;
+    transform: scale(1.18);
+  }
+}
+.kbot.dance .holo-note,
+.kbot[data-emo="love"] .holo-heart,
+.kbot[data-emo="email"] .holo-mail,
+.kbot[data-emo="phone"] .holo-phone {
+  opacity: 1;
+  animation: kbFloat 0.9s ease-in-out infinite;
+}
+@keyframes kbFloat {
+  50% {
+    transform: translateY(-9px) rotate(5deg);
+  }
+}
+.kbot[data-emo="sleep"] .zzz {
+  opacity: 1;
+  animation: kbFloat 2.4s ease-in-out infinite;
+}
+
+/* One-off acts */
+.kbot.wave .armw-r .upper {
+  transform: rotate(40deg);
+}
+.kbot.wave .armw-r .fore {
+  animation: kbWave 0.3s ease-in-out infinite alternate;
+  transform: rotate(104deg);
+}
+.kbot.wave .armw-r .hand {
+  transform: rotate(8deg);
+}
+@keyframes kbWave {
+  from {
+    rotate: -14deg;
+  }
+  to {
+    rotate: 24deg;
+  }
+}
+.kbot.dance .bob {
+  animation: kbDance 0.62s ease-in-out infinite;
+}
+@keyframes kbDance {
+  0%,
+  100% {
+    transform: rotate(-9deg) translateX(-8px);
+  }
+  50% {
+    transform: rotate(9deg) translateX(8px) translateY(-8px);
+  }
+}
+.kbot.dance .fore {
+  animation: kbTalkArm 0.31s ease-in-out infinite alternate;
+}
+.kbot.jump .bob {
+  animation: kbJump 0.75s var(--spring);
+}
+@keyframes kbJump {
+  20% {
+    transform: translateY(14px) scale(1.08, 0.9);
+  }
+  55% {
+    transform: translateY(-44px) scale(0.94, 1.08);
+  }
+}
+.kbot.shake .bob {
+  animation: kbShake 0.5s ease;
+}
+@keyframes kbShake {
+  20% {
+    transform: translateX(-12px) rotate(-5deg);
+  }
+  45% {
+    transform: translateX(11px) rotate(5deg);
+  }
+  70% {
+    transform: translateX(-6px) rotate(-3deg);
+  }
+}
+.kbot.power .antenna-bulb {
+  animation: kbBulbPop 0.9s var(--spring);
+}
+@keyframes kbBulbPop {
+  40% {
+    transform: scale(2.2);
+  }
+}
+
+/* Speech bubble */
+.kb-say {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 27;
+  pointer-events: none;
+  width: max-content;
+  max-width: min(310px, 80vw);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.22s ease,
+    visibility 0s 0.22s;
+}
+.kb-say.on {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.22s ease;
+}
+.kb-say > span {
+  position: relative;
+  display: block;
+  padding: 12px 17px;
+  border-radius: 18px;
+  font:
+    500 14.5px/1.45 "Vasudha Text",
+    "Vasudha Telugu",
+    system-ui,
+    "Segoe UI",
+    sans-serif;
+  text-align: center;
+  color: #fdf6e8;
+  background: linear-gradient(160deg, rgba(30, 42, 92, 0.94), rgba(10, 17, 44, 0.95));
+  border: 1px solid rgba(255, 214, 150, 0.5);
+  box-shadow:
+    0 18px 44px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+.kb-say.on > span {
+  animation: kbSayIn 0.5s cubic-bezier(0.3, 1.6, 0.45, 1) backwards;
+  transform-origin: var(--ar, 50%) 100%;
+}
+.kb-say.under.on > span {
+  transform-origin: var(--ar, 50%) 0;
+}
+@keyframes kbSayIn {
+  from {
+    transform: scale(0.3) translateY(18px) rotate(-5deg);
+    opacity: 0;
+  }
+}
+.kb-say > span::after {
+  content: "";
+  position: absolute;
+  left: var(--ar, 50%);
+  bottom: -7px;
+  width: 13px;
+  height: 13px;
+  margin-left: -7px;
+  transform: rotate(45deg);
+  background: rgb(12, 19, 48);
+  border: solid rgba(255, 214, 150, 0.5);
+  border-width: 0 1px 1px 0;
+  border-radius: 0 0 4px 0;
+}
+.kb-say.under > span::after {
+  bottom: auto;
+  top: -7px;
+  background: rgb(29, 41, 89);
+  border-width: 1px 0 0 1px;
+  border-radius: 4px 0 0 0;
+}
+.kb-say b {
+  color: #ffc46b;
+  font-weight: 700;
+}
+.kb-say .te {
+  color: #ffc46b;
+}
+.kb-say i {
+  display: inline-block;
+  font-style: normal;
+  animation: kbWord 0.42s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+  animation-delay: calc(0.12s + var(--i, 0) * 34ms);
+}
+@keyframes kbWord {
+  from {
+    opacity: 0;
+    transform: translateY(9px) scale(0.8);
+  }
+}
+
+/* an element the bot is scanning */
+.kb-scanned {
+  animation: kbScanned 1s ease-in-out infinite alternate;
+}
+@keyframes kbScanned {
+  to {
+    box-shadow:
+      0 0 0 1px rgba(143, 243, 255, 0.7),
+      0 0 40px rgba(127, 233, 255, 0.35);
+  }
+}
+
+.kb-still .kbot *,
+.kb-still .noz-hot {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kbot *,
+  .kb-say,
+  .kb-say * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

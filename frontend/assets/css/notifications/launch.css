@@ -1,0 +1,146 @@
+/* The bell that carries the visitor from the app to the notifications tab */
+.nx {
+  position: fixed;
+  inset: 0;
+  z-index: 8600;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+.nx.on {
+  visibility: visible;
+  pointer-events: auto;
+}
+.nx.off {
+  opacity: 0;
+  transition: opacity 0.45s;
+}
+.nx-dark,
+.nx-flash {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.nx-dark {
+  background: radial-gradient(circle at 50% 42%, #7a3b2c, #2a1540 46%, #070817 86%);
+}
+.nx-flash {
+  background: #fff1c9;
+}
+.nx.on .nx-dark {
+  animation: nxIn 0.42s ease-out forwards;
+}
+.nx.on .nx-flash {
+  animation: nxIn 0.26s 0.86s ease-in forwards;
+}
+@keyframes nxIn {
+  to {
+    opacity: 1;
+  }
+}
+.nx-bell {
+  position: absolute;
+  left: var(--bx);
+  top: var(--by);
+  width: 240px;
+  height: 240px;
+  margin: -120px;
+  transform: scale(0.09);
+}
+.nx.on .nx-bell {
+  animation: nxFly 1.1s cubic-bezier(0.3, 0.9, 0.3, 1) forwards;
+}
+@keyframes nxFly {
+  38% {
+    transform: translate(var(--dx), var(--dy)) scale(1);
+  }
+  78% {
+    transform: translate(var(--dx), var(--dy)) scale(1.08);
+    animation-timing-function: cubic-bezier(0.7, 0, 1, 0.5);
+  }
+  100% {
+    transform: translate(var(--dx), var(--dy)) scale(9);
+  }
+}
+.nx-bell svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: #ffc65c;
+  transform-origin: 50% 8%;
+}
+.nx.on .nx-bell svg {
+  animation: nxSwing 0.84s 0.22s ease-in-out;
+}
+@keyframes nxSwing {
+  15% {
+    transform: rotate(30deg);
+  }
+  35% {
+    transform: rotate(-27deg);
+  }
+  55% {
+    transform: rotate(21deg);
+  }
+  75% {
+    transform: rotate(-13deg);
+  }
+}
+.nx-tongue {
+  fill: #ff8a3d;
+}
+.nx-ring {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: 130vmax;
+  height: 130vmax;
+  margin: -65vmax;
+  border: 5px solid rgba(255, 214, 120, 0.75);
+  border-radius: 50%;
+  opacity: 0;
+}
+.nx.on .nx-ring {
+  animation: nxRing 0.75s 0.3s cubic-bezier(0.15, 0.6, 0.4, 1);
+}
+.nx.on .nx-ring:nth-of-type(2) {
+  animation-delay: 0.42s;
+}
+.nx.on .nx-ring:nth-of-type(3) {
+  animation-delay: 0.54s;
+}
+.nx.on .nx-ring:nth-of-type(4) {
+  animation-delay: 0.66s;
+}
+@keyframes nxRing {
+  from {
+    transform: scale(0.07);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+.nx-word {
+  position: absolute;
+  inset: auto 0 14vh;
+  text-align: center;
+  color: #fff3dd;
+  font: 800 clamp(32px, 6vw, 84px) / 1.1 var(--display);
+  font-stretch: 118%;
+  opacity: 0;
+}
+.nx.on .nx-word {
+  animation: nxWord 0.55s 0.3s cubic-bezier(0.2, 1.5, 0.3, 1) forwards;
+}
+@keyframes nxWord {
+  from {
+    opacity: 0;
+    transform: translateY(70px) scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

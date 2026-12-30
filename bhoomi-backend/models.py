@@ -1,6 +1,6 @@
-"""MongoDB document structures, collection definitions and Pydantic schemas.
+"""Document structures, collection names and Pydantic schemas.
 
-Field names follow the Bhoomi database design. Models reject unknown fields
+Field names follow the VASUDHA database design. Models reject unknown fields
 (extra="forbid") to prevent mass assignment.
 """
 from __future__ import annotations
@@ -11,8 +11,9 @@ from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from clock import istnow
 from validators import (
-    assert_no_mongo_operators,
+    assert_plain_keys,
     clean_string_list,
     normalize_email,
     normalize_phone,
@@ -43,15 +44,21 @@ COLLECTIONS = {
     "search_logs": "search_logs",
     "planner_tasks": "planner_tasks",
     "scheduler_locks": "scheduler_locks",
+    "soil_scans": "soil_scans",
+    "kisan_chats": "kisan_chats",
+    "kisan_conversations": "kisan_conversations",
+    "report_schedules": "report_schedules",
 }
 
 LANGUAGES = ("en", "te", "both")
 ALERT_LEVELS = ("severe", "warning", "watch")
+ALERT_TYPES = ("weather", "other")
 MAX_ALERT_EMAILS = 3
 CROP_SEASONS = ("kharif", "rabi", "summer", "zaid", "perennial", "other")
 IRRIGATION_SOURCES = ("canal", "borewell", "tank", "rain", "other")
 FERTILIZER_OPTIONS = ("none", "organic", "chemical", "both", "other")
 REPORT_TYPES = ("field_summary", "soil_weather", "account_overview")
+REPORT_FREQUENCIES = ("daily", "weekly")
 TASK_STATUSES = ("planned", "done", "cancelled")
 ACCOUNT_STATUSES = ("active", "suspended", "disabled")
 
@@ -69,6 +76,31 @@ SOIL_KEYS = {
     "iron": (0.0, 2000.0),
 }
 
+SOIL_UNITS = {
+    "ph": "pH",
+    "nitrogen": "kg/ha",
+    "phosphorus": "kg/ha",
+    "potassium": "kg/ha",
+    "organic_carbon": "%",
+    "moisture": "%",
+    "ec": "dS/m",
+    "temperature": "°C",
+    "zinc": "ppm",
+    "iron": "ppm",
+}
+
+SOIL_TYPES = (
+    "Deltaic Alluvial",
+    "Coastal Sandy Saline",
+    "Black Cotton (Regur)",
+    "Red Sandy Loam",
+    "Red Loamy",
+    "Lateritic Red",
+    "Mixed Red & Black (Dubba)",
+)
+
+KISAN_ROLES = ("user", "model")
+
 CROP_INFO_TEXT_KEYS = {
     "crop_name": 80,
     "season": 20,
@@ -81,7 +113,12 @@ CROP_INFO_TEXT_KEYS = {
 
 
 def utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    """Current time on the VASUDHA clock: India Standard Time (UTC + 5:30).
+
+    The name is kept so existing imports work. The value holds the Indian wall
+    clock (see clock.py), so timestamps saved in MongoDB show Indian time.
+    """
+    return istnow()
 
 
 def _to_float(value: Any, label: str) -> float:
@@ -112,7 +149,7 @@ def clean_soil_data(raw: Any) -> Dict[str, float]:
         return {}
     if not isinstance(raw, dict):
         raise ValueError("soil_data must be an object.")
-    assert_no_mongo_operators(raw)
+    assert_plain_keys(raw)
     if len(raw) > 30:
         raise ValueError("soil_data has too many fields.")
     out: Dict[str, float] = {}
@@ -135,7 +172,7 @@ def clean_crop_information(raw: Any) -> Dict[str, Any]:
         return {}
     if not isinstance(raw, dict):
         raise ValueError("crop_information must be an object.")
-    assert_no_mongo_operators(raw)
+    assert_plain_keys(raw)
     if len(raw) > 20:
         raise ValueError("crop_information has too many fields.")
     out: Dict[str, Any] = {}
@@ -345,16 +382,22 @@ class ForgotPasswordPayload(StrictModel):
 
 
 class ResetPasswordPayload(StrictModel):
-    token: str
+    email: str
+    code: str
     new_password: str
     confirm_password: str
 
-    @field_validator("token")
+    @field_validator("email")
     @classmethod
-    def _token(cls, value: str) -> str:
-        text = value.strip()
-        if not (10 <= len(text) <= 512):
-            raise ValueError("Invalid reset token.")
+    def _email(cls, value: str) -> str:
+        return normalize_email(value)
+
+    @field_validator("code")
+    @classmethod
+    def _code(cls, value: str) -> str:
+        text = str(value).strip()
+        if len(text) != 6 or not text.isdigit():
+            raise ValueError("Enter the 6-digit reset code.")
         return text
 
     @field_validator("new_password", "confirm_password")
@@ -672,6 +715,60 @@ class AlertSubscribePayload(LegacyModel):
         return self
 
 
+class SendAlertPayload(StrictModel):
+    """User-composed alert email sent from TeamVasudha via SMTP to up to 3 emails."""
+
+    emails: List[str]
+    alert_type: str = "weather"
+    subject: Optional[str] = None
+    message: str
+    village: Optional[str] = None
+
+    @field_validator("emails")
+    @classmethod
+    def _emails(cls, value: List[str]) -> List[str]:
+        return clean_alert_emails(value)
+
+    @field_validator("alert_type")
+    @classmethod
+    def _alert_type(cls, value: str) -> str:
+        clean = str(value).strip().lower()
+        if clean not in ALERT_TYPES:
+            raise ValueError(f"alert_type must be one of: {', '.join(ALERT_TYPES)}.")
+        return clean
+
+    @field_validator("subject")
+    @classmethod
+    def _subject(cls, value: Optional[str]) -> Optional[str]:
+        if value is None or str(value).strip() == "":
+            return None
+        if len(value) > 160:
+            raise ValueError("Subject is too long.")
+        text = sanitize_text(value, 120)
+        if len(text) < 3:
+            raise ValueError("Subject is too short.")
+        return text
+
+    @field_validator("message")
+    @classmethod
+    def _message(cls, value: str) -> str:
+        if not isinstance(value, str):
+            raise ValueError("Message must be text.")
+        if len(value) > 2000:
+            raise ValueError("Message is too long.")
+        text = sanitize_text(value, 1500, allow_newlines=True)
+        if len(text) < 5:
+            raise ValueError("Message must be at least 5 characters.")
+        return text
+
+    @field_validator("village")
+    @classmethod
+    def _village(cls, value: Optional[str]) -> Optional[str]:
+        if value is None or str(value).strip() == "":
+            return None
+        return validate_place(value, "Village")
+
+
 class NotificationPreferencesPayload(StrictModel):
     emails: Optional[List[str]] = None
     village: Optional[str] = None
@@ -763,6 +860,142 @@ class ReportGeneratePayload(StrictModel):
         if self.report_type in ("field_summary", "soil_weather") and not self.record_id:
             raise ValueError("record_id is required for this report type.")
         return self
+
+
+class ReportEmailPayload(StrictModel):
+    """User-written report message about the web app, emailed to TeamVasudha."""
+
+    subject: Optional[str] = None
+    message: str
+
+    @field_validator("subject")
+    @classmethod
+    def _subject(cls, value: Optional[str]) -> Optional[str]:
+        if value is None or str(value).strip() == "":
+            return None
+        if len(value) > 160:
+            raise ValueError("Subject is too long.")
+        text = sanitize_text(value, 120)
+        if len(text) < 3:
+            raise ValueError("Subject is too short.")
+        return text
+
+    @field_validator("message")
+    @classmethod
+    def _message(cls, value: str) -> str:
+        if not isinstance(value, str):
+            raise ValueError("Message must be text.")
+        if len(value) > 2000:
+            raise ValueError("Message is too long.")
+        text = sanitize_text(value, 1500, allow_newlines=True)
+        if len(text) < 5:
+            raise ValueError("Message must be at least 5 characters.")
+        return text
+
+
+class ReportSchedulePayload(StrictModel):
+    """When VASUDHA should email the account report by itself."""
+
+    frequency: str
+    day_of_week: Optional[int] = None
+
+    @field_validator("frequency")
+    @classmethod
+    def _frequency(cls, value: str) -> str:
+        clean = str(value).strip().lower()
+        if clean not in REPORT_FREQUENCIES:
+            raise ValueError(f"frequency must be one of: {', '.join(REPORT_FREQUENCIES)}.")
+        return clean
+
+    @field_validator("day_of_week", mode="before")
+    @classmethod
+    def _day(cls, value: Any) -> Optional[int]:
+        if value is None or value == "":
+            return None
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise ValueError("day_of_week must be a number from 0 (Monday) to 6 (Sunday).")
+        if value < 0 or value > 6:
+            raise ValueError("day_of_week must be a number from 0 (Monday) to 6 (Sunday).")
+        return value
+
+    @model_validator(mode="after")
+    def _default_day(self) -> "ReportSchedulePayload":
+        if self.frequency == "weekly" and self.day_of_week is None:
+            self.day_of_week = 0
+        return self
+
+
+# ------------------------------------------------- soil scan and Kisan Bot
+class SoilScanUpdatePayload(StrictModel):
+    readings: Optional[Dict[str, Any]] = None
+    soil_type: Optional[str] = None
+
+    @field_validator("readings")
+    @classmethod
+    def _readings(cls, value: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+        if value is None:
+            return None
+        return clean_soil_data(value)
+
+    @field_validator("soil_type")
+    @classmethod
+    def _soil_type(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        return _clean_soil_type(value)
+
+    @model_validator(mode="after")
+    def _at_least_one(self) -> "SoilScanUpdatePayload":
+        if not self.model_fields_set:
+            raise ValueError("Provide readings or a soil type to update.")
+        return self
+
+
+class KisanChatPayload(StrictModel):
+    message: Optional[str] = None
+    conversation_id: Optional[str] = None
+    regenerate: Optional[bool] = None
+
+    @field_validator("message")
+    @classmethod
+    def _message(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        if not isinstance(value, str):
+            raise ValueError("Message must be text.")
+        if len(value) > 1200:
+            raise ValueError("Message is too long. Keep it under 1000 characters.")
+        text = sanitize_text(value, 1000, allow_newlines=True)
+        return text
+
+    @field_validator("conversation_id")
+    @classmethod
+    def _conversation_id(cls, value: Optional[str]) -> Optional[str]:
+        if value is None or str(value).strip() == "":
+            return None
+        return str(validate_object_id(value, "conversation id"))
+
+    @model_validator(mode="after")
+    def _message_or_regenerate(self) -> "KisanChatPayload":
+        if not self.regenerate and not self.message:
+            raise ValueError("Type a message for Kisan Bot.")
+        if self.regenerate and not self.conversation_id:
+            raise ValueError("Open a chat before you ask for a new answer.")
+        return self
+
+
+class KisanConversationPayload(StrictModel):
+    title: str
+
+    @field_validator("title")
+    @classmethod
+    def _title(cls, value: str) -> str:
+        if not isinstance(value, str):
+            raise ValueError("Title must be text.")
+        text = sanitize_text(value, 80)
+        if len(text) < 1:
+            raise ValueError("Type a name for this chat.")
+        return text
 
 
 # ----------------------------------------------------------------- admin
@@ -931,6 +1164,71 @@ def planner_task_document(
         "task_date": task_date,
         "notes": notes,
         "status": status,
+        "created_at": now,
+        "updated_at": now,
+    }
+
+
+def soil_scan_document(
+    *,
+    user_id: Any,
+    kind: str,
+    image_path: str,
+    mime_type: str,
+    readings: Optional[Dict[str, float]],
+    soil_type: str,
+    summary: str,
+    details: Optional[Dict[str, Any]],
+    confidence: str,
+    model: str,
+    now: Optional[datetime] = None,
+) -> Dict[str, Any]:
+    now = now or utcnow()
+    return {
+        "user_id": user_id,
+        "kind": kind,
+        "image_path": image_path,
+        "mime_type": mime_type,
+        "readings": readings or {},
+        "soil_type": soil_type or "",
+        "summary": summary or "",
+        "details": details or {},
+        "confidence": confidence or "medium",
+        "model": model or "",
+        "record_id": None,
+        "created_at": now,
+        "updated_at": now,
+    }
+
+
+def kisan_message_document(
+    *,
+    user_id: Any,
+    role: str,
+    text: str,
+    conversation_id: Any = None,
+    now: Optional[datetime] = None,
+) -> Dict[str, Any]:
+    if role not in KISAN_ROLES:
+        raise ValueError("Unknown chat role.")
+    return {
+        "user_id": user_id,
+        "conversation_id": conversation_id,
+        "role": role,
+        "text": text,
+        "created_at": now or utcnow(),
+    }
+
+
+def kisan_conversation_document(
+    *, user_id: Any, title: str, now: Optional[datetime] = None
+) -> Dict[str, Any]:
+    now = now or utcnow()
+    return {
+        "user_id": user_id,
+        "title": title,
+        "last_message": "",
+        "message_count": 0,
         "created_at": now,
         "updated_at": now,
     }

@@ -12,36 +12,55 @@ def test_me_requires_authentication(client):
     assert response.get_json()["ok"] is False
 
 
-def test_frontend_pages_protect_the_app(client, make_user, app):
+def test_frontend_pages_protect_the_app(client, make_user):
     anonymous_root = client.get("/")
     assert anonymous_root.status_code == 200
-    assert b'id="pgApp"' in anonymous_root.data
-    # The base64 app payload is stripped for anonymous visitors.
-    import re
+    assert b"Read the ground and the sky" in anonymous_root.data
+    assert b'id="pre"' in anonymous_root.data
+    assert b'id="pgApp"' not in anonymous_root.data
+    assert b'assets/css/landing/story.css' in anonymous_root.data
+    assert b"data:font/ttf;base64," not in anonymous_root.data
 
-    match = re.search(
-        rb'<script type="application/octet-stream" id="pgApp">(.*?)</script>',
-        anonymous_root.data,
-        re.S,
-    )
-    assert match is not None and match.group(1).strip() == b""
+    login_page = client.get("/login.html")
+    assert login_page.status_code == 200
+    assert b"authForm" in login_page.data
+    assert b'id="pgApp"' not in login_page.data
+    assert b"__BH_AUTH_MODE__" not in login_page.data
+
+    signup_page = client.get("/signup.html")
+    assert signup_page.status_code == 200
+    assert b"authForm" in signup_page.data
+    assert b"__BH_AUTH_MODE__ = 'signup'" in signup_page.data
+
+    # The old single-page download/embedded routes are gone.
+    for gone in ("/download", "/download.html", "/bhoomi-project.zip", "/bhoomi-single.html"):
+        assert client.get(gone).status_code == 404, gone
 
     anonymous_app = client.get("/bhoomi.html")
     assert anonymous_app.status_code == 302
     assert "/login.html" in anonymous_app.headers["Location"]
 
-    login_page = client.get("/login.html")
-    assert login_page.status_code == 200
-    assert b"authForm" in login_page.data
+    # Static assets are served normally and path traversal is refused.
+    css = client.get("/assets/css/app/base.css")
+    assert css.status_code == 200
+    assert len(css.data) > 1000
+    assert css.mimetype == "text/css"
+    font = client.get("/assets/fonts/anek-latin.woff2")
+    assert font.status_code == 200
+    assert font.data[:4] == b"wOF2"
+    assert client.get("/assets/../server.py").status_code == 404
+    assert client.get("/assets/%2e%2e/server.py").status_code == 404
 
     make_user()
     authed_root = client.get("/")
     assert authed_root.status_code == 200
-    assert len(authed_root.data) > len(anonymous_root.data)
+    assert authed_root.data == anonymous_root.data
 
     authed_app = client.get("/bhoomi.html")
     assert authed_app.status_code == 200
     assert b"bhNav" in authed_app.data
+    assert b"assets/js/app/boot.js" in authed_app.data
+    assert len(authed_app.data) < 400_000  # no Base64-embedded payloads left
 
 
 def test_refresh_token_rotation_and_reuse_detection(client, new_client, make_user):
@@ -184,8 +203,8 @@ def test_admin_login_and_role_based_access(client, new_client, make_user, app):
     with app.app_context():
         db.create_user(
             user_document(
-                full_name="Bhoomi Administrator",
-                username="bhoomi_admin",
+                full_name="VASUDHA Administrator",
+                username="vasudha_admin",
                 email="admin@example.com",
                 phone_number=None,
                 village="Guntur",

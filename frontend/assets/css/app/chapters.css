@@ -1,0 +1,100 @@
+/* Chapters (manifesto) */
+#chapters {
+  position: relative;
+  background: var(--night);
+  padding: clamp(80px, 13vh, 180px) 0 clamp(60px, 9vh, 120px);
+  z-index: 2;
+}
+#chapters::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(90% 60% at 50% -10%, rgba(255, 157, 92, 0.14), transparent 60%);
+  pointer-events: none;
+}
+.ch {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 88px) minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(14px, 3vw, 48px);
+  padding: clamp(28px, 5vh, 58px) 0;
+  border-top: 1px solid var(--line);
+  align-items: start;
+}
+.ch:last-of-type {
+  border-bottom: 1px solid var(--line);
+}
+.ch-n {
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  color: var(--amber);
+  padding-top: 8px;
+}
+.ch h3 {
+  font-size: clamp(26px, 4.4vw, 56px);
+}
+.ch p {
+  opacity: 0.8;
+  font-size: clamp(14px, 1.3vw, 16.5px);
+  max-width: 52ch;
+}
+.ch-art {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: clamp(70px, 9vw, 120px);
+  opacity: 0.3;
+  pointer-events: none;
+}
+.ch:hover .ch-n {
+  color: var(--halo);
+}
+
+/* marquee */
+.marq {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(18px, 2.6vh, 34px) 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(90deg, rgba(255, 157, 92, 0.07), rgba(31, 92, 52, 0.07));
+}
+.marq-track {
+  display: flex;
+  width: max-content;
+  animation: marq 58s linear infinite;
+}
+.marq:hover .marq-track {
+  animation-play-state: paused;
+}
+.marq-track > span {
+  font-family: var(--display);
+  font-size: clamp(26px, 4.6vw, 62px);
+  letter-spacing: -0.03em;
+  padding-inline: clamp(16px, 2.4vw, 40px);
+  opacity: 0.42;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 2.4vw, 40px);
+}
+.marq-track > span em {
+  font-style: italic;
+  color: var(--amber);
+  opacity: 0.9;
+}
+.marq-track > span .te {
+  font-size: 0.62em;
+  opacity: 0.9;
+}
+.marq b {
+  font-size: 0.4em;
+  color: var(--leaf);
+  opacity: 0.8;
+}
+@keyframes marq {
+  to {
+    transform: translateX(-50%);
+  }
+}

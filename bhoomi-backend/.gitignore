@@ -15,6 +15,7 @@ env/
 # Runtime data
 logs/
 uploads/
+data/
 *.log
 *.db
 bhoomi.db

@@ -1,0 +1,269 @@
+/* Guided tour: the lit frame and the card */
+
+.guide {
+  position: fixed;
+  inset: 0;
+  z-index: 8350;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.45s;
+}
+.guide.on {
+  opacity: 1;
+}
+.guide-spot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 26px;
+  box-shadow:
+    0 0 0 200vmax rgba(4, 6, 22, 0.66),
+    0 0 60px 6px rgba(255, 190, 100, 0.4),
+    inset 0 0 0 2px rgba(255, 210, 130, 0.75);
+}
+.guide-spot i {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  border: 4px solid #ffd27a;
+  border-radius: 14px 0 0 0;
+  border-right: 0;
+  border-bottom: 0;
+  filter: drop-shadow(0 0 10px #ffb04d);
+}
+.guide-spot i:nth-child(1) {
+  left: -9px;
+  top: -9px;
+}
+.guide-spot i:nth-child(2) {
+  right: -9px;
+  top: -9px;
+  rotate: 90deg;
+}
+.guide-spot i:nth-child(3) {
+  right: -9px;
+  bottom: -9px;
+  rotate: 180deg;
+}
+.guide-spot i:nth-child(4) {
+  left: -9px;
+  bottom: -9px;
+  rotate: 270deg;
+}
+
+.guide-card,
+.guide-ask {
+  pointer-events: auto;
+  color: #fff6e4;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.05) 55%, rgba(255, 255, 255, 0.1)),
+    rgba(18, 22, 60, 0.84);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow:
+    0 40px 80px -20px rgba(0, 0, 0, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+.guide-card {
+  position: absolute;
+  left: 50%;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  width: min(680px, calc(100vw - 24px));
+  translate: -50% 0;
+  padding: 22px 24px 18px;
+  border-radius: 26px;
+}
+.guide-card h2,
+.guide-ask h2 {
+  margin: 0;
+  font:
+    800 clamp(23px, 2.3vw, 31px) / 1.12 "Vasudha Display",
+    sans-serif;
+  letter-spacing: -0.01em;
+  color: #ffdf9e;
+  text-shadow: none;
+  max-width: none;
+}
+.guide-card p,
+.guide-ask p {
+  margin: 9px 0 0;
+  font:
+    500 clamp(16px, 1.25vw, 18px) / 1.5 "Vasudha Text",
+    sans-serif;
+  min-height: 3em;
+}
+.guide-ask p {
+  min-height: 0;
+}
+.guide-card :is(h2, p) span {
+  display: inline-block;
+}
+.guide-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+.guide-bar ol {
+  display: flex;
+  gap: 2px;
+  margin: 0 auto 0 -6px;
+  padding: 0;
+  list-style: none;
+}
+.guide-bar li button {
+  display: block;
+  width: 22px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.guide-bar li button::before {
+  content: "";
+  display: block;
+  width: 10px;
+  height: 10px;
+  margin: auto;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.3);
+  transition: 0.35s cubic-bezier(0.3, 1.6, 0.4, 1);
+}
+.guide-bar li.done button::before {
+  background: #a4d468;
+}
+.guide-bar li.on button::before {
+  background: #ffc46b;
+  scale: 1.5;
+  box-shadow: 0 0 14px #ffb04d;
+}
+.guide-end,
+.guide-back,
+.guide-next {
+  min-height: 44px;
+  padding: 0 17px;
+  border: 0;
+  border-radius: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+  font:
+    600 15px / 1 "Vasudha Text",
+    sans-serif;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+}
+:is(.guide-end, .guide-back):hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+.guide-back:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.guide-next {
+  position: relative;
+  overflow: hidden;
+  font-weight: 700;
+  color: #2a1404;
+  background: linear-gradient(180deg, #ffe0a0, #ffb45e);
+  box-shadow: 0 12px 24px -8px rgba(255, 150, 70, 0.7);
+}
+.guide-next span {
+  position: relative;
+}
+.guide-card .guide-next::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.42);
+  transform-origin: 0 50%;
+  transform: scaleX(calc(1 - var(--left, 1)));
+}
+:is(.guide, .guide-ask) button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+.guide-card.top {
+  bottom: auto;
+  top: 96px;
+}
+body.guided :is(.bh-nav, .bh-tools, .bh-brand) {
+  transform: none !important;
+}
+
+.guide-ask {
+  position: fixed;
+  left: 50%;
+  bottom: calc(26px + env(safe-area-inset-bottom, 0px));
+  z-index: 8350;
+  width: min(440px, calc(100vw - 28px));
+  translate: -50% 0;
+  padding: 22px 24px;
+  border-radius: 26px;
+  opacity: 0;
+  transform: translateY(80px) scale(0.9);
+  transition:
+    opacity 0.4s,
+    transform 0.6s cubic-bezier(0.2, 1.3, 0.3, 1);
+}
+.guide-ask.on {
+  opacity: 1;
+  transform: none;
+}
+.guide-ask div {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+@media (max-width: 759px) {
+  .guide-card {
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    padding: 18px 16px 14px;
+  }
+  .guide-bar ol {
+    display: none;
+  }
+  .guide-bar .guide-end {
+    margin-right: auto;
+  }
+  .guide-ask {
+    bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .guide-spot {
+    animation: guide-glow 1.8s ease-in-out infinite alternate;
+  }
+  @keyframes guide-glow {
+    to {
+      box-shadow:
+        0 0 0 200vmax rgba(4, 6, 22, 0.66),
+        0 0 90px 16px rgba(255, 190, 100, 0.55),
+        inset 0 0 0 2px #ffe2a4;
+    }
+  }
+  .guide.moving .guide-spot i {
+    animation: guide-lock 0.5s ease-in-out infinite alternate;
+  }
+  @keyframes guide-lock {
+    to {
+      translate: 0 0;
+      scale: 1.35;
+    }
+  }
+  .guide-card.in :is(h2, p) span {
+    animation: guide-word 0.5s calc(var(--n) * 34ms + var(--wait, 0ms)) cubic-bezier(0.2, 1.2, 0.3, 1) both;
+  }
+  .guide-card.in p {
+    --wait: 0.18s;
+  }
+  @keyframes guide-word {
+    from {
+      opacity: 0;
+      transform: perspective(500px) translateY(18px) rotateX(-70deg);
+    }
+  }
+}

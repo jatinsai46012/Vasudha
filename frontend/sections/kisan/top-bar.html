@@ -1,0 +1,52 @@
+<header class="kp-top">
+  <a class="kp-brand" href="bhoomi.html" data-back aria-label="VASUDHA, back to the app">
+    <svg viewBox="0 0 64 64" aria-hidden="true">
+      <rect width="64" height="64" rx="14" fill="#080d20" />
+      <circle class="lg-ring" cx="32" cy="32" r="24" fill="none" stroke="#ffc46b" stroke-width="2.4" />
+      <path d="M32 47V29" stroke="#e8c46a" stroke-width="2.6" stroke-linecap="round" />
+      <path d="M32 39c-5-1-8-5-8-11 5 0 8 4 8 11Z" fill="#5f9b43" />
+      <path d="M32 39c5-1 8-5 8-11-5 0-8 4-8 11Z" fill="#8fb056" />
+      <circle class="lg-sun" cx="32" cy="22.5" r="3.4" fill="#ff9d5c" />
+    </svg>
+    <span>VASUDHA</span>
+  </a>
+  <div class="kp-tabs" role="tablist" aria-label="Kisan Bot views">
+    <i class="kp-pill" aria-hidden="true"></i>
+    <button
+      type="button"
+      role="tab"
+      id="tabChat"
+      aria-selected="true"
+      aria-controls="kisanChatPanel"
+      data-view="chat"
+      data-testid="kisan-tab-chat"
+    >
+      <span class="en">Chat</span><span class="te" lang="te">చాట్</span>
+    </button>
+    <button
+      type="button"
+      role="tab"
+      id="tabScan"
+      aria-selected="false"
+      aria-controls="kisanScanPanel"
+      data-view="scan"
+      tabindex="-1"
+      data-testid="kisan-tab-scan"
+    >
+      <span class="en">Soil scan</span><span class="te" lang="te">నేల పరీక్ష</span>
+    </button>
+  </div>
+  <div class="kp-tools">
+    <div class="kp-lang" role="group" aria-label="Language">
+      <button type="button" data-lang="en" class="on">EN</button><button type="button" data-lang="te" lang="te">తె</button>
+    </div>
+    <button type="button" class="speed-btn" data-speed-open aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 5 13.5h5.6L9.5 22 19 9.8h-6.2z" /></svg>
+      <span>Speed:</span> <b data-speed-name>Auto</b>
+    </button>
+    <button type="button" class="kp-tool" id="kpMotion" aria-pressed="false">Motion on</button>
+    <a class="kp-tool" href="bhoomi.html" data-back
+      ><span class="en">Back to app</span><span class="te" lang="te">యాప్‌కు తిరిగి</span></a
+    >
+  </div>
+</header>

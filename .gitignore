@@ -1,0 +1,36 @@
+﻿# Secrets and local config — never commit
+.env
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Node / tooling artifacts (this project has no Node build)
+node_modules/
+package.json
+package-lock.json
+
+# Runtime data
+bhoomi-backend/logs/
+bhoomi-backend/uploads/
+bhoomi-backend/data/
+*.log
+*.db
+
+# Temporary working / backups / generated downloads
+_work/
+backup_before_fixes_2026-12-23/
+*.bak
+frontend/_decoded_*.html
+bhoomi-project.zip
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

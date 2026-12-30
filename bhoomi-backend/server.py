@@ -1,4 +1,4 @@
-"""Bhoomi Flask application entry point.
+"""VASUDHA Flask application entry point.
 
 Run locally:
     python server.py                     (reads .env / environment variables)
@@ -8,27 +8,30 @@ Production:
 The module keeps only application configuration, middleware, frontend serving,
 health checks and the legacy /log endpoint. All business logic lives in the
 feature modules (auth.py, agricultural.py, weather.py, notifications.py,
-reports.py, admin.py) and all database access lives in db.py.
+reports.py, admin.py). Everything that is saved goes through db.py, which keeps
+it in plain files in the data folder.
 """
 from __future__ import annotations
 
-import base64
-import html
-import io
+import gzip
 import json
 import logging
 import os
-import re
+import socket
 import sys
-import zipfile
+import threading
+import webbrowser
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from flask import Flask, Response, redirect, request
-from pymongo.errors import PyMongoError
-from werkzeug.exceptions import HTTPException
+import time
 
-from config import BACKEND_DIR, PROJECT_DIR, ConfigError, Settings, load_settings
+from flask import Flask, Response, redirect, request, send_from_directory
+from werkzeug.exceptions import HTTPException
+from werkzeug.middleware.proxy_fix import ProxyFix
+
+from config import BACKEND_DIR, ConfigError, Settings, load_settings
+import ai_service
 import db
 import email_service
 from extensions import HTTP_MESSAGES, api_error, api_ok, cors, jwt, limiter
@@ -37,25 +40,17 @@ from models import (
     user_document,
     utcnow,
 )
+from pages import build_page
 from security import (
     SAFE_METHODS,
     csrf_protected_request_ok,
     hash_password,
     sanitize_user_agent,
 )
-from validators import assert_no_mongo_operators, sanitize_text
+from store import StoreError
+from validators import assert_plain_keys, sanitize_text
 
 APP_VERSION = "2.0.0"
-
-SINGLE_PAGE_FILE = "bhoomi-single.html"
-APP_MARK = b'<script type="application/octet-stream" id="pgApp">'
-PAGE_MARKERS = {
-    "landing": b'<script type="application/octet-stream" id="pgLanding">',
-    "login": b'<script type="application/octet-stream" id="pgLogin">',
-    "app": APP_MARK,
-}
-
-_page_cache: Dict[str, bytes] = {}
 
 
 # ------------------------------------------------------------------ logging
@@ -101,54 +96,6 @@ def configure_logging(app: Flask, settings: Settings) -> None:
 
 
 # ------------------------------------------------------------- frontend files
-def _single_page_bytes(frontend_dir: Path) -> Optional[bytes]:
-    path = frontend_dir / SINGLE_PAGE_FILE
-    if not path.is_file():
-        return None
-    try:
-        return path.read_bytes()
-    except OSError:
-        return None
-
-
-def _single_page_for(authed: bool) -> Optional[bytes]:
-    settings: Settings = current_app_settings()
-    data = _single_page_bytes(settings.frontend_dir)
-    if data is None:
-        return None
-    if not authed:
-        start = data.find(APP_MARK)
-        if start != -1:
-            end = data.find(b"</script>", start + len(APP_MARK))
-            if end != -1:
-                data = data[: start + len(APP_MARK)] + data[end:]
-    return data
-
-
-def _embedded_page(name: str) -> Optional[bytes]:
-    """Decode one of the base64 pages embedded in bhoomi-single.html."""
-    if name in _page_cache:
-        return _page_cache[name]
-    settings: Settings = current_app_settings()
-    data = _single_page_bytes(settings.frontend_dir)
-    marker = PAGE_MARKERS.get(name)
-    if data is None or marker is None:
-        return None
-    start = data.find(marker)
-    if start == -1:
-        return None
-    start += len(marker)
-    end = data.find(b"</script>", start)
-    if end == -1:
-        return None
-    try:
-        decoded = base64.b64decode(re.sub(rb"\s+", b"", data[start:end]), validate=False)
-    except Exception:
-        return None
-    _page_cache[name] = decoded
-    return decoded
-
-
 def current_app_settings() -> Settings:
     from flask import current_app
 
@@ -160,125 +107,11 @@ def _frontend_file(filename: str) -> Optional[bytes]:
     path = settings.frontend_dir / filename
     if path.is_file():
         try:
-            return path.read_bytes()
-        except OSError:
+            return build_page(settings.frontend_dir, filename).encode("utf-8")
+        except (OSError, ValueError):
+            logging.getLogger("bhoomi").exception("Could not build page %s", filename)
             return None
     return None
-
-
-def _project_zip(settings: Settings) -> bytes:
-    """Build a download zip with the frontend and backend sources (no secrets)."""
-    buffer = io.BytesIO()
-    allowed_front = {".html", ".md", ".txt", ".css", ".js", ".svg", ".png", ".ico", ".example"}
-    skip_names = {".env", "bhoomi-project.zip", "bhoomi.db"}
-    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
-        front_dir = settings.frontend_dir.resolve()
-        if front_dir.is_dir():
-            for item in sorted(front_dir.iterdir()):
-                if not item.is_file() or item.name in skip_names:
-                    continue
-                if item.suffix.lower() not in allowed_front:
-                    continue
-                if item.stat().st_size > 12 * 1024 * 1024:
-                    continue
-                archive.write(item, f"bhoomi/frontend/{item.name}")
-        backend = BACKEND_DIR.resolve()
-        excluded_dirs = {"__pycache__", ".pytest_cache", "logs", "uploads", ".git", "venv", ".venv"}
-        for root, dirs, files in os.walk(backend):
-            dirs[:] = sorted(d for d in dirs if d not in excluded_dirs)
-            for filename in sorted(files):
-                if filename in skip_names or filename.endswith((".pyc", ".pyo", ".log", ".db")):
-                    continue
-                full = Path(root) / filename
-                try:
-                    relative = full.resolve().relative_to(PROJECT_DIR.resolve())
-                except ValueError:
-                    relative = Path("bhoomi-backend") / full.resolve().relative_to(backend)
-                    archive.write(full, "bhoomi/" + relative.as_posix())
-                    continue
-                archive.write(full, "bhoomi/" + relative.as_posix())
-    return buffer.getvalue()
-
-
-RESET_PASSWORD_PAGE = """<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bhoomi · Reset password</title>
-<style>
-html,body{margin:0;min-height:100%;background:#060b1c;color:#e9edf7;font-family:Segoe UI,Roboto,Helvetica,Arial,sans-serif}
-.wrap{max-width:440px;margin:0 auto;padding:56px 20px}
-.card{background:#0d1530;border:1px solid #24304f;border-radius:18px;padding:28px}
-h1{font-size:21px;margin:0 0 8px;color:#ffc46b}
-p{font-size:13.5px;line-height:1.6;color:#9aa7c7;margin:0 0 18px}
-label{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#8b97b8;margin:14px 0 6px}
-input{width:100%;box-sizing:border-box;padding:12px 14px;border-radius:12px;border:1px solid #2a3758;background:#080f24;color:#fff;font-size:15px}
-button{width:100%;margin-top:20px;padding:13px;border:0;border-radius:999px;background:#ffc46b;color:#10162b;font-weight:700;font-size:15px;cursor:pointer}
-button:disabled{opacity:.6;cursor:wait}
-.msg{margin-top:16px;font-size:13.5px;line-height:1.5}
-.msg.ok{color:#8fb056}.msg.err{color:#ff8f73}
-a{color:#ffc46b}
-</style>
-</head>
-<body>
-<div class="wrap">
-  <div class="card">
-    <h1>Reset your Bhoomi password</h1>
-    <p>Enter a new password (8+ characters, with a letter and a number or symbol).</p>
-    <form id="f" novalidate>
-      <label for="p1">New password</label>
-      <input id="p1" type="password" autocomplete="new-password" required>
-      <label for="p2">Confirm new password</label>
-      <input id="p2" type="password" autocomplete="new-password" required>
-      <button id="b" type="submit">Reset password</button>
-    </form>
-    <p class="msg" id="m" role="status"></p>
-    <p style="margin-top:20px"><a href="/login.html">Back to sign in</a></p>
-  </div>
-</div>
-<script>
-(function(){
-  var TOKEN = __TOKEN__;
-  var f = document.getElementById('f'), b = document.getElementById('b'), m = document.getElementById('m');
-  f.addEventListener('submit', function(e){
-    e.preventDefault();
-    var p1 = document.getElementById('p1').value, p2 = document.getElementById('p2').value;
-    m.className = 'msg'; m.textContent = '';
-    if(p1.length < 8){ m.className = 'msg err'; m.textContent = 'Password must be at least 8 characters.'; return; }
-    if(p1 !== p2){ m.className = 'msg err'; m.textContent = 'Passwords do not match.'; return; }
-    b.disabled = true;
-    fetch('/api/auth/reset-password', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({token: TOKEN, new_password: p1, confirm_password: p2})
-    }).then(function(r){ return r.json().then(function(j){ return {ok: r.ok, j: j || {}}; }); })
-      .then(function(res){
-        b.disabled = false;
-        if(res.ok && res.j.success){
-          m.className = 'msg ok';
-          m.textContent = res.j.message || 'Password reset. You can sign in now.';
-          f.style.display = 'none';
-        } else {
-          m.className = 'msg err';
-          m.textContent = (res.j && res.j.message) || 'Could not reset the password.';
-        }
-      }).catch(function(){
-        b.disabled = false;
-        m.className = 'msg err';
-        m.textContent = 'Cannot reach the server. Try again.';
-      });
-  });
-})();
-</script>
-</body>
-</html>
-"""
-
-
-def reset_password_page(token: str) -> str:
-    token_js = json.dumps(token).replace("</", "<\\/")
-    return RESET_PASSWORD_PAGE.replace("__TOKEN__", token_js)
 
 
 # --------------------------------------------------------------- admin seed
@@ -308,13 +141,13 @@ def ensure_admin_account(app: Flask, email: Optional[str] = None, password: Opti
     if len(target_password) < 12:
         app.logger.warning("ADMIN_PASSWORD is too short (needs 12+ characters); admin bootstrap skipped.")
         return
-    username = "bhoomi_admin"
+    username = "vasudha_admin"
     suffix = 2
     while db.username_exists(username):
-        username = f"bhoomi_admin_{suffix}"
+        username = f"vasudha_admin_{suffix}"
         suffix += 1
     document = user_document(
-        full_name="Bhoomi Administrator",
+        full_name="VASUDHA Administrator",
         username=username,
         email=target_email,
         phone_number=None,
@@ -330,6 +163,36 @@ def ensure_admin_account(app: Flask, email: Optional[str] = None, password: Opti
         return
     db.add_activity(user_id, "admin_account_created", "Administrator account created", None)
     app.logger.info("Administrator account created for %s", target_email)
+
+
+# ---------------------------------------------------- background scheduler
+def start_background_scheduler(app: Flask) -> threading.Thread:
+    """Run the alert and scheduled-report cycles in a daemon thread inside the app.
+
+    A saved lease keeps one worker in charge of each cycle, so this is safe when
+    more than one worker runs. Set ALERT_SCHEDULER_IN_APP=false and run
+    scheduler.py as its own process if you prefer.
+    """
+    settings: Settings = app.config["SETTINGS"]
+    interval = max(60.0, float(settings.alert_every_hours) * 3600.0)
+
+    def _loop() -> None:
+        from notifications import run_alert_cycle
+        from reports import run_report_cycle
+
+        while True:
+            started = time.monotonic()
+            for label, job in (("alert", run_alert_cycle), ("report", run_report_cycle)):
+                try:
+                    job(app)
+                except Exception:
+                    app.logger.exception("Background %s cycle failed", label)
+            time.sleep(max(0.0, interval - (time.monotonic() - started)))
+
+    thread = threading.Thread(target=_loop, name="vasudha-scheduler", daemon=True)
+    thread.start()
+    app.logger.info("Background scheduler started inside the app (every %.0f minutes).", interval / 60)
+    return thread
 
 
 # ----------------------------------------------------------------- create app
@@ -353,7 +216,12 @@ def create_app(config_overrides: Optional[Dict[str, Any]] = None) -> Flask:
     settings.log_folder.mkdir(parents=True, exist_ok=True)
     configure_logging(app, settings)
 
-    _page_cache.clear()
+    if settings.trust_proxy_headers:
+        # Only enable behind a reverse proxy you control: one hop of
+        # X-Forwarded-For / Proto / Host / Port is trusted so client IPs,
+        # rate limits and redirect URLs use the real external values.
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_port=1)
+
     db.init_db(settings)
 
     limiter.init_app(app)
@@ -373,13 +241,15 @@ def create_app(config_overrides: Optional[Dict[str, Any]] = None) -> Flask:
     # Import blueprints after extensions are ready so JWT callbacks register.
     from admin import admin_bp
     from agricultural import agricultural_bp
-    from auth import auth_bp, try_current_user, verify_email_with_token
+    from auth import auth_bp, try_current_user
+    from kisan import kisan_bp
     from notifications import notifications_bp
     from reports import reports_bp
     from weather import weather_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(agricultural_bp)
+    app.register_blueprint(kisan_bp)
     app.register_blueprint(weather_bp)
     app.register_blueprint(notifications_bp)
     app.register_blueprint(reports_bp)
@@ -396,14 +266,16 @@ def create_app(config_overrides: Optional[Dict[str, Any]] = None) -> Flask:
             content_length = request.content_length or 0
             if path == "/log" and content_length > 64 * 1024:
                 return api_error("Request is too large.", status=413, ok=False)
-            if path.startswith("/api/") and path != "/api/user/avatar" and content_length > 256 * 1024:
+            # Multipart image uploads: avatars (size checked in the route, max 2 MB) and
+            # soil scan images (route max 5 MB, plus form overhead).
+            multipart_limits = {"/api/user/avatar": 10 * 1024 * 1024, "/api/soil/scans": 6 * 1024 * 1024}
+            if path.startswith("/api/") and content_length > multipart_limits.get(path, 256 * 1024):
                 return api_error("Request is too large.", status=413, ok=False)
-            if path.startswith("/api/") and path != "/api/user/avatar":
+            if path.startswith("/api/") and path not in multipart_limits:
                 if request.content_length and not (
                     request.is_json or (request.mimetype or "").startswith("application/json")
                 ):
-                    if path not in ("/api/user/avatar",):
-                        return api_error("Unsupported media type.", status=415, ok=False)
+                    return api_error("Unsupported media type.", status=415, ok=False)
         return None
 
     @app.after_request
@@ -435,6 +307,32 @@ def create_app(config_overrides: Optional[Dict[str, Any]] = None) -> Flask:
             )
         if request.path.startswith("/api/") or request.path == "/log" or content_type.startswith("application/json"):
             response.headers["Cache-Control"] = "no-store"
+        # Compress text responses (HTML, JS, CSS, JSON, SVG) when the browser accepts gzip.
+        compressible = (
+            content_type.startswith("text/")
+            or content_type.startswith("application/javascript")
+            or content_type.startswith("application/json")
+            or content_type.startswith("application/manifest+json")
+            or content_type.startswith("image/svg+xml")
+        )
+        if compressible:
+            vary = response.headers.get("Vary", "")
+            if "accept-encoding" not in vary.lower():
+                response.headers["Vary"] = f"{vary}, Accept-Encoding".strip(", ")
+            accepts_gzip = "gzip" in (request.headers.get("Accept-Encoding") or "").lower()
+            if accepts_gzip and response.status_code == 200 and not response.headers.get("Content-Encoding"):
+                if response.direct_passthrough:
+                    response.direct_passthrough = False
+                try:
+                    raw = response.get_data()
+                except RuntimeError:
+                    raw = b""
+                if len(raw) >= 1024:
+                    packed = gzip.compress(raw, compresslevel=6)
+                    if len(packed) < len(raw):
+                        response.set_data(packed)
+                        response.headers["Content-Encoding"] = "gzip"
+                        response.headers["Content-Length"] = str(len(packed))
         return response
 
     # ----------------------------------------------------------- error handling
@@ -449,15 +347,9 @@ def create_app(config_overrides: Optional[Dict[str, Any]] = None) -> Flask:
         message = HTTP_MESSAGES.get(code, "Request failed.")
         return api_error(message, status=code, ok=False, error=message)
 
-    @app.errorhandler(db.DatabaseUnavailable)
-    def _db_unavailable(_exc):
-        app.logger.error("Database unavailable while handling a request.")
-        message = "Service unavailable. Try again later."
-        return api_error(message, status=503, ok=False, error=message)
-
-    @app.errorhandler(PyMongoError)
-    def _mongo_error(_exc):
-        app.logger.error("MongoDB error while handling a request.")
+    @app.errorhandler(StoreError)
+    def _store_error(exc: StoreError):
+        app.logger.error("Data folder problem: %s", exc)
         message = "Service unavailable. Try again later."
         return api_error(message, status=503, ok=False, error=message)
 
@@ -470,15 +362,18 @@ def create_app(config_overrides: Optional[Dict[str, Any]] = None) -> Flask:
     # -------------------------------------------------------------- health
     @app.get("/api/health")
     def health():
-        db_ok = db.ping_db()
+        data_ok = db.ping_db()
+        use_mongodb = bool(settings.mongodb_uri) and not settings.testing
         data = {
-            "status": "ok" if db_ok else "degraded",
-            "database": "connected" if db_ok else "unavailable",
+            "status": "ok" if data_ok else "degraded",
+            "storage": "ready" if data_ok else "unavailable",
+            "database": "mongodb" if use_mongodb else "files",
             "email_configured": email_service.email_configured(settings),
+            "ai_configured": ai_service.ai_configured(settings),
             "version": APP_VERSION,
             "environment": settings.flask_env,
         }
-        if db_ok:
+        if data_ok:
             return api_ok(data, message="Service is healthy.", ok=True)
         return api_error("Service is degraded.", status=503, ok=False, error="Service is degraded.", data=data)
 
@@ -486,104 +381,122 @@ def create_app(config_overrides: Optional[Dict[str, Any]] = None) -> Flask:
     def _html(data: bytes, status: int = 200) -> Response:
         return Response(data, status=status, mimetype="text/html")
 
-    def serve_single():
-        authed = bool(try_current_user())
-        data = _single_page_for(authed)
+    def _frontend_page(filename: str):
+        data = _frontend_file(filename)
         if data is None:
             message = "Page not found."
             return api_error(message, status=404, ok=False, error=message)
         response = _html(data)
         response.headers["Cache-Control"] = "no-store"
         return response
-
-    for rule in ("/", "/index.html", "/single", "/bhoomi-single.html"):
-        app.add_url_rule(rule, "serve_single_" + rule.strip("/").replace(".", "_") or "root", serve_single, methods=["GET"])
 
     def serve_landing():
-        data = _frontend_file("landing.html") or _embedded_page("landing") or _single_page_for(False)
-        if data is None:
-            message = "Page not found."
-            return api_error(message, status=404, ok=False, error=message)
-        return _html(data)
+        return _frontend_page("landing.html")
 
-    app.add_url_rule("/landing.html", "serve_landing", serve_landing, methods=["GET"])
-
-    def _auth_page(mode: str = "login") -> Optional[bytes]:
-        data = _frontend_file("login.html") or _embedded_page("login") or _single_page_for(False)
-        if data is None:
-            return None
-        inject = b"<script>window.__BH_AUTH_MODE__='signup';</script>"
-        if mode == "signup" and inject not in data and b"</head>" in data:
-            data = data.replace(b"</head>", inject + b"</head>", 1)
-        return data
+    for rule in ("/", "/landing.html"):
+        app.add_url_rule(
+            rule,
+            "serve_landing_" + (rule.strip("/").replace(".", "_") or "root"),
+            serve_landing,
+            methods=["GET"],
+        )
 
     def serve_login():
-        data = _auth_page("login")
-        if data is None:
-            message = "Page not found."
-            return api_error(message, status=404, ok=False, error=message)
-        response = _html(data)
-        response.headers["Cache-Control"] = "no-store"
-        return response
+        return _frontend_page("login.html")
 
     for rule in ("/login", "/login.html", "/credential"):
-        app.add_url_rule(rule, "serve_login_" + rule.strip("/").replace(".", "_"), serve_login, methods=["GET"])
+        app.add_url_rule(
+            rule,
+            "serve_login_" + rule.strip("/").replace(".", "_"),
+            serve_login,
+            methods=["GET"],
+        )
 
     def serve_signup():
-        data = _auth_page("signup")
-        if data is None:
-            message = "Page not found."
-            return api_error(message, status=404, ok=False, error=message)
-        response = _html(data)
-        response.headers["Cache-Control"] = "no-store"
-        return response
+        return _frontend_page("signup.html")
 
     for rule in ("/signup", "/signup.html"):
-        app.add_url_rule(rule, "serve_signup_" + rule.strip("/").replace(".", "_"), serve_signup, methods=["GET"])
+        app.add_url_rule(
+            rule,
+            "serve_signup_" + rule.strip("/").replace(".", "_"),
+            serve_signup,
+            methods=["GET"],
+        )
 
     def serve_app_page():
         if not try_current_user():
+            state = request.args.get("alerts", "")
+            if state in ("verified", "unsubscribed", "invalid"):
+                return redirect(f"/login.html?alerts={state}", code=302)
             return redirect("/login.html", code=302)
-        data = _frontend_file("bhoomi.html") or _embedded_page("app")
+        return _frontend_page("bhoomi.html")
+
+    app.add_url_rule("/bhoomi.html", "serve_app_page", serve_app_page, methods=["GET"])
+
+    def serve_kisan_page():
+        """Kisan Bot chat + soil scan, opened in its own tab. Same sign-in rule as the app."""
+        if not try_current_user():
+            return redirect("/login.html?next=kisan", code=302)
+        return _frontend_page("kisan-bot.html")
+
+    for rule in ("/kisan-bot.html", "/kisan-bot"):
+        app.add_url_rule(
+            rule,
+            "serve_kisan_" + rule.strip("/").replace(".", "_").replace("-", "_"),
+            serve_kisan_page,
+            methods=["GET"],
+        )
+
+    def serve_notifications_page():
+        """Notifications, opened in their own tab. Same sign-in rule as the app."""
+        if not try_current_user():
+            return redirect("/login.html?next=notifications", code=302)
+        return _frontend_page("notifications.html")
+
+    app.add_url_rule(
+        "/notifications.html", "serve_notifications_page", serve_notifications_page, methods=["GET"]
+    )
+
+    @app.get("/assets/<path:filename>")
+    def serve_frontend_asset(filename: str):
+        assets_dir = settings.frontend_dir / "assets"
+        if not assets_dir.is_dir():
+            message = "Page not found."
+            return api_error(message, status=404, ok=False, error=message)
+        # Pages link assets as assets/x.css?v=<stamp>. A versioned file never changes,
+        # so the browser can keep it for a year. Unversioned files are checked every time.
+        versioned = bool(request.args.get("v"))
+        response = send_from_directory(
+            assets_dir, filename, max_age=31536000 if versioned else 0
+        )
+        if versioned:
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        else:
+            response.headers["Cache-Control"] = "no-cache, must-revalidate"
+        return response
+
+    @app.get("/sw.js")
+    def serve_service_worker():
+        """Service worker for offline use. It must sit at the site root to control every page."""
+        path = settings.frontend_dir / "sw.js"
+        if not path.is_file():
+            message = "Page not found."
+            return api_error(message, status=404, ok=False, error=message)
+        response = Response(path.read_text(encoding="utf-8"), mimetype="application/javascript")
+        response.headers["Cache-Control"] = "no-cache"
+        response.headers["Service-Worker-Allowed"] = "/"
+        return response
+
+    def serve_offline_page():
+        data = _frontend_file("offline.html")
         if data is None:
             message = "Page not found."
             return api_error(message, status=404, ok=False, error=message)
         response = _html(data)
-        response.headers["Cache-Control"] = "no-store"
+        response.headers["Cache-Control"] = "no-cache"
         return response
 
-    app.add_url_rule("/bhoomi.html", "serve_app_page", serve_app_page, methods=["GET"])
-
-    def serve_project_zip():
-        data = _project_zip(settings)
-        if not data:
-            message = "No project files found."
-            return api_error(message, status=404, ok=False, error=message)
-        response = Response(data, mimetype="application/zip")
-        response.headers["Content-Disposition"] = 'attachment; filename="bhoomi-project.zip"'
-        response.headers["Cache-Control"] = "no-store"
-        return response
-
-    app.add_url_rule("/bhoomi-project.zip", "serve_project_zip", serve_project_zip, methods=["GET"])
-    app.add_url_rule("/download", "serve_project_zip_alias", serve_project_zip, methods=["GET"])
-
-    @app.get("/verify-email")
-    def verify_email_page():
-        token = request.args.get("token", "")
-        frontend = settings.frontend_url.rstrip("/")
-        if not token or len(token) > 512:
-            return redirect(f"{frontend}/?go=login&verified=0", code=302)
-        ok, _message = verify_email_with_token(token)
-        return redirect(f"{frontend}/?go=login&verified={'1' if ok else '0'}", code=302)
-
-    @app.get("/reset-password")
-    def reset_password_route():
-        token = request.args.get("token", "")
-        if not token or len(token) > 512:
-            return redirect(f"{settings.frontend_url.rstrip('/')}/?go=login", code=302)
-        response = _html(reset_password_page(html.escape(token, quote=True)).encode("utf-8"))
-        response.headers["Cache-Control"] = "no-store"
-        return response
+    app.add_url_rule("/offline.html", "serve_offline_page", serve_offline_page, methods=["GET"])
 
     # ------------------------------------------------------- search logging
     @app.post("/log")
@@ -619,7 +532,7 @@ def create_app(config_overrides: Optional[Dict[str, Any]] = None) -> Flask:
             if event_type not in ("search", "select"):
                 continue
             try:
-                assert_no_mongo_operators(item)
+                assert_plain_keys(item)
             except ValueError:
                 continue
             fields: Dict[str, str] = {}
@@ -643,7 +556,7 @@ def create_app(config_overrides: Optional[Dict[str, Any]] = None) -> Flask:
             )
         try:
             count = db.insert_search_logs(events)
-        except (PyMongoError, db.DatabaseUnavailable):
+        except StoreError:
             message = "Service unavailable. Try again later."
             return api_error(message, status=503, ok=False, error=message)
         return api_ok({"logged": count}, message="Events logged.", ok=True)
@@ -651,18 +564,57 @@ def create_app(config_overrides: Optional[Dict[str, Any]] = None) -> Flask:
     # -------------------------------------------------- startup bootstrap
     if not settings.testing:
         ensure_admin_account(app)
+        if settings.alert_scheduler_in_app:
+            start_background_scheduler(app)
     if settings.flask_env == "development" and not settings.testing:
         if settings.secret_key and settings.jwt_secret_key:
-            app.logger.info("Bhoomi %s started in development mode.", APP_VERSION)
+            app.logger.info("VASUDHA %s started in development mode.", APP_VERSION)
         if not email_service.email_configured(settings):
             app.logger.warning(
-                "Resend is not configured. Verification and reset emails will not be delivered."
+                "SMTP is not configured (set SMTP_USERNAME and SMTP_PASSWORD in bhoomi-backend/.env). "
+                "OTP verification and alert emails will not be delivered."
+            )
+        if ai_service.ai_configured(settings):
+            app.logger.info(
+                "AI: %s configured (%s; vision %s).",
+                ai_service.provider_label(settings),
+                ai_service.model_name(settings, "chat"),
+                ai_service.model_name(settings, "vision"),
+            )
+        else:
+            app.logger.warning(
+                "AI is not configured (set GROQ_API_KEY or GOOGLE_API_KEY in bhoomi-backend/.env). "
+                "Soil report scanning is off; Kisan Bot uses basic answers."
             )
 
     return app
 
 
 # ----------------------------------------------------------------------- CLI
+def _port_in_use(host: str, port: int) -> bool:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        probe.settimeout(1)
+        return probe.connect_ex((host, port)) == 0
+
+
+def _wifi_addresses(port: int) -> List[str]:
+    """Addresses that other devices on the same network can open."""
+    found: List[str] = []
+    try:
+        # No data is sent: this only asks the system which network card it would use.
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+            probe.connect(("10.255.255.255", 1))
+            found.append(probe.getsockname()[0])
+    except OSError:
+        pass
+    try:
+        found.extend(info[4][0] for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET))
+    except OSError:
+        pass
+    usable = [ip for ip in dict.fromkeys(found) if not ip.startswith(("127.", "169.254.", "0."))]
+    return [f"http://{ip}:{port}" for ip in usable]
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     try:
@@ -671,7 +623,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                 print("Usage: python server.py create-admin <email> <password>")
                 return 2
             settings = load_settings()
-            app = create_app({"testing": False, "enable_scheduler": False, "admin_email": ""})
+            app = create_app({"testing": False, "admin_email": ""})
             with app.app_context():
                 ensure_admin_account(app, email=argv[1], password=argv[2])
             print("Admin account is ready.")
@@ -679,23 +631,57 @@ def main(argv: Optional[List[str]] = None) -> int:
     except ConfigError as exc:
         print(f"Configuration error: {exc}")
         return 2
+    except StoreError as exc:
+        print(f"Data folder error: {exc}")
+        return 2
 
     try:
         settings = load_settings()
+        local_host = "127.0.0.1" if settings.host == "0.0.0.0" else settings.host
+        address = f"http://{local_host}:{settings.port}"
+        if _port_in_use(local_host, settings.port):
+            print(f"Something is already running at {address}.")
+            print("If it is VASUDHA, use that window. If not, change PORT in bhoomi-backend/.env.")
+            return 3
         app = create_app()
     except ConfigError as exc:
         print(f"Configuration error: {exc}")
         return 2
+    except StoreError as exc:
+        print(f"Data folder error: {exc}")
+        return 2
 
-    from notifications import start_scheduler
-
-    scheduler = start_scheduler(app)
-    print(f"Bhoomi backend running at http://{settings.host}:{settings.port}")
-    print(f"Environment: {settings.flask_env} | Database: {settings.mongodb_database}")
+    print(f"VASUDHA backend running at {address}")
+    if settings.host == "0.0.0.0":
+        phones = _wifi_addresses(settings.port)
+        print()
+        print("  OPEN ON YOUR PHONE (same Wi-Fi as this computer):")
+        for link in phones:
+            print(f"      {link}")
+        if not phones:
+            print("      No Wi-Fi or network found. Connect this computer to Wi-Fi and start again.")
+        print("  Basic phone? Add ?speed=light to the end of the address.")
+        print("  If Windows asks about the firewall, choose Allow on private networks.")
+        print()
+    if settings.mongodb_uri:
+        print(f"Your data is saved in MongoDB, database: {settings.mongodb_database}")
+    else:
+        print(f"Your data is saved in: {settings.data_folder}")
     print(
-        "Email: configured" if email_service.email_configured(settings) else "Email: not configured (Resend)"
+        "Email: SMTP configured"
+        if email_service.email_configured(settings)
+        else "Email: not configured (set SMTP_USERNAME and SMTP_PASSWORD in bhoomi-backend/.env)"
     )
-    print(f"Alert scheduler: {'started' if scheduler else 'disabled'}")
+    print(
+        f"AI: {ai_service.provider_label(settings)} configured ({ai_service.model_name(settings, 'chat')}; vision {ai_service.model_name(settings, 'vision')})"
+        if ai_service.ai_configured(settings)
+        else "AI: not configured (set GROQ_API_KEY or GOOGLE_API_KEY in bhoomi-backend/.env for soil report scanning and AI chat)"
+    )
+    print("Alert scheduler: run separately with: python scheduler.py (or --once from cron/Task Scheduler)")
+    if os.environ.get("VASUDHA_OPEN_BROWSER") == "1":
+        opener = threading.Timer(1.5, webbrowser.open, args=(address,))
+        opener.daemon = True
+        opener.start()
     app.run(
         host=settings.host,
         port=settings.port,

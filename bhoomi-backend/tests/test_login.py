@@ -89,7 +89,7 @@ def test_account_lockout_after_repeated_failures(client, make_user, app, setting
     with app.app_context():
         user = db.find_user_by_email(info["email"])
         assert user["locked_until"] is not None
-        db.collection("users").update_one(
+        db.collection("users").update(
             {"_id": user["_id"]},
             {"$set": {"locked_until": utcnow() - timedelta(minutes=1)}},
         )

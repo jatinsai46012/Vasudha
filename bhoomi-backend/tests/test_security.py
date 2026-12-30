@@ -44,7 +44,7 @@ def test_secure_tokens_and_otp_hashing(app):
 
 
 def test_nosql_injection_attempts_are_rejected(client, make_user, app):
-    # Login with a MongoDB operator instead of a string email
+    # Login with a "$" operator instead of a string email
     injected_login = client.post(
         "/api/auth/login", json={"email": {"$ne": None}, "password": {"$gt": ""}}
     )
@@ -72,7 +72,7 @@ def test_nosql_injection_attempts_are_rejected(client, make_user, app):
     injected_profile = client.put("/api/user/profile", json={"full_name": {"$set": "Admin"}})
     assert injected_profile.status_code == 422
 
-    # Agricultural record with a MongoDB operator inside soil_data
+    # Agricultural record with a "$" operator inside soil_data
     injected_record = client.post(
         "/api/agriculture/records",
         json={
@@ -141,6 +141,11 @@ def test_unauthorized_access_is_blocked(client):
         ("get", "/api/notifications"),
         ("get", "/api/notifications/preferences"),
         ("get", "/api/reports"),
+        ("post", "/api/reports/email"),
+        ("get", "/api/reports/schedule"),
+        ("put", "/api/reports/schedule"),
+        ("delete", "/api/reports/schedule"),
+        ("get", "/api/planner/tasks/export.ics"),
         ("get", "/api/admin/users"),
         ("post", "/api/alerts/subscribe"),
         ("post", "/api/alerts/unsubscribe"),

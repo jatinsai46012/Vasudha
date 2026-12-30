@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compatibility launcher for the Bhoomi Flask backend.
 
-The real backend lives in ``bhoomi-backend/`` and uses Flask + MongoDB.
+The real backend lives in ``bhoomi-backend/`` and uses Flask.
 Run this file (or ``python bhoomi-backend/server.py``) to start the app:
 
     python bhoomi_server.py

@@ -1,0 +1,483 @@
+/* Scene animations (realistic cycles) */
+@keyframes drift {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(var(--dx, 120px));
+  }
+}
+@keyframes fly {
+  from {
+    transform: translateX(-360px);
+  }
+  to {
+    transform: translateX(2000px);
+  }
+}
+@keyframes sway {
+  0%,
+  100% {
+    transform: rotate(var(--a1, -1.6deg));
+  }
+  50% {
+    transform: rotate(var(--a2, 1.6deg));
+  }
+}
+@keyframes gust {
+  0%,
+  100% {
+    transform: skewX(0);
+  }
+  38% {
+    transform: skewX(-2.6deg);
+  }
+  52% {
+    transform: skewX(-0.8deg);
+  }
+  66% {
+    transform: skewX(-1.8deg);
+  }
+}
+@keyframes bloom {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.98;
+    transform: scale(1.04);
+  }
+}
+@keyframes glowB {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+@keyframes rays {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes raySway {
+  from {
+    transform: rotate(-3deg);
+  }
+  to {
+    transform: rotate(3deg);
+  }
+}
+@keyframes sunRise {
+  from {
+    transform: translateY(9px);
+  }
+  to {
+    transform: translateY(-9px);
+  }
+}
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+@keyframes hazeMove {
+  from {
+    transform: translateX(-46px);
+  }
+  to {
+    transform: translateX(46px);
+  }
+}
+@keyframes shim {
+  0%,
+  100% {
+    opacity: 0.34;
+    transform: scaleX(1);
+  }
+  50% {
+    opacity: 0.62;
+    transform: scaleX(1.12);
+  }
+}
+@keyframes dash {
+  to {
+    stroke-dashoffset: -76;
+  }
+}
+@keyframes smoke {
+  0% {
+    transform: translate(0, 0) scale(0.5);
+    opacity: 0.5;
+  }
+  100% {
+    transform: translate(24px, -70px) scale(2.3);
+    opacity: 0;
+  }
+}
+@keyframes lamp {
+  0%,
+  100% {
+    opacity: 0.9;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+@keyframes wingL {
+  0%,
+  100% {
+    transform: rotate(34deg);
+  }
+  50% {
+    transform: rotate(-28deg);
+  }
+}
+@keyframes wingR {
+  0%,
+  100% {
+    transform: rotate(-34deg);
+  }
+  50% {
+    transform: rotate(28deg);
+  }
+}
+@keyframes bobB {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+@keyframes flit {
+  0% {
+    transform: translate(0, 0);
+  }
+  25% {
+    transform: translate(14px, -11px);
+  }
+  50% {
+    transform: translate(28px, 4px);
+  }
+  75% {
+    transform: translate(12px, 10px);
+  }
+  100% {
+    transform: translate(0, 0);
+  }
+}
+@keyframes glowP {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+@keyframes fall {
+  0% {
+    transform: translate(0, -10px) rotate(0);
+    opacity: 0;
+  }
+  8% {
+    opacity: 0.75;
+  }
+  30% {
+    transform: translate(calc(var(--fx, 60px) * 0.35), 34px) rotate(110deg);
+  }
+  55% {
+    transform: translate(calc(var(--fx, 60px) * 0.5), 68px) rotate(190deg);
+  }
+  80% {
+    transform: translate(calc(var(--fx, 60px) * 0.85), 102px) rotate(290deg);
+    opacity: 0.7;
+  }
+  100% {
+    transform: translate(var(--fx, 60px), 134px) rotate(380deg);
+    opacity: 0;
+  }
+}
+@keyframes grow {
+  from {
+    transform: scaleY(0.04);
+    opacity: 0;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+@keyframes rootGrow {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes dustUp {
+  0%,
+  38% {
+    transform: translate(0, 0) scale(0.4);
+    opacity: 0;
+  }
+  46% {
+    opacity: 0.6;
+  }
+  100% {
+    transform: translate(var(--dx2, -34px), -32px) scale(1.7);
+    opacity: 0;
+  }
+}
+@keyframes lean {
+  0%,
+  100% {
+    transform: rotate(-6deg);
+  }
+  42% {
+    transform: rotate(24deg);
+  }
+  60% {
+    transform: rotate(22deg);
+  }
+}
+@keyframes hoe {
+  0%,
+  100% {
+    transform: rotate(-96deg);
+  }
+  42% {
+    transform: rotate(16deg);
+  }
+  60% {
+    transform: rotate(14deg);
+  }
+}
+@keyframes weight {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  42% {
+    transform: translateY(2.5px);
+  }
+  60% {
+    transform: translateY(2px);
+  }
+}
+@keyframes stride {
+  0%,
+  100% {
+    transform: rotate(26deg);
+  }
+  50% {
+    transform: rotate(-26deg);
+  }
+}
+@keyframes strideB {
+  0%,
+  100% {
+    transform: rotate(-26deg);
+  }
+  50% {
+    transform: rotate(26deg);
+  }
+}
+@keyframes armSw {
+  0%,
+  100% {
+    transform: rotate(-26deg);
+  }
+  50% {
+    transform: rotate(26deg);
+  }
+}
+@keyframes wbob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2.4px);
+  }
+}
+@keyframes walkX {
+  from {
+    transform: translateX(-180px);
+  }
+  to {
+    transform: translateX(1800px);
+  }
+}
+@keyframes cartX {
+  from {
+    transform: translateX(1780px);
+  }
+  to {
+    transform: translateX(-300px);
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+@keyframes oxLeg {
+  0%,
+  100% {
+    transform: rotate(15deg);
+  }
+  50% {
+    transform: rotate(-15deg);
+  }
+}
+@keyframes oxHead {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(4deg);
+  }
+}
+
+.sun-core {
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: bloom 7s var(--ease) infinite;
+}
+.sunrise {
+  animation: sunRise 80s ease-in-out infinite alternate;
+}
+.skyglow {
+  animation: glowB 18s ease-in-out infinite;
+}
+.ray-grp {
+  animation: raySway 46s ease-in-out infinite alternate;
+}
+.ray {
+  animation: rays 9s var(--ease) infinite;
+}
+.cloud {
+  animation: drift ease-in-out infinite alternate;
+}
+.haze {
+  animation: hazeMove 18s ease-in-out infinite alternate;
+}
+.shim {
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: shim 3.4s ease-in-out infinite;
+}
+.ripple {
+  stroke-dasharray: 12 26;
+  animation: dash 7s linear infinite;
+}
+.smoke {
+  animation: smoke 5.4s linear infinite;
+}
+.lamp {
+  animation: lamp 3s ease-in-out infinite;
+}
+.bird-grp {
+  animation: fly linear infinite;
+}
+.wl {
+  animation: wingL 0.52s ease-in-out infinite;
+}
+.wr {
+  animation: wingR 0.52s ease-in-out infinite;
+}
+.bob-b {
+  animation: bobB 1.5s ease-in-out infinite;
+}
+.bug {
+  animation: flit 6s var(--ease) infinite;
+}
+.bug circle {
+  animation: glowP 2.2s ease-in-out infinite;
+}
+.leafx {
+  animation: fall linear infinite;
+}
+.stalk {
+  transform-origin: bottom center;
+  transform-box: fill-box;
+  animation: sway 4.6s ease-in-out infinite;
+}
+.gusty {
+  transform-origin: bottom center;
+  transform-box: fill-box;
+  animation: gust 9s ease-in-out infinite;
+}
+.grown {
+  transform-origin: bottom center;
+  transform-box: fill-box;
+  animation:
+    grow 2.6s var(--ease-out) forwards,
+    sway 4.6s ease-in-out infinite;
+}
+.tuft {
+  transform-origin: bottom center;
+  transform-box: fill-box;
+  animation: sway 2.6s ease-in-out infinite;
+}
+.root {
+  stroke-dasharray: 70;
+  stroke-dashoffset: 70;
+  animation: rootGrow 3s var(--ease-out) forwards;
+}
+.star {
+  animation: twinkle 4s var(--ease) infinite;
+}
+.dust {
+  animation: dustUp 2.6s ease-out infinite;
+}
+.farmer {
+  animation: weight 2.6s cubic-bezier(0.5, 0, 0.55, 1) infinite;
+}
+.f-body {
+  animation: lean 2.6s cubic-bezier(0.5, 0, 0.55, 1) infinite;
+}
+.f-arm {
+  animation: hoe 2.6s cubic-bezier(0.45, 0, 0.5, 1) infinite;
+}
+.walker {
+  animation: walkX 78s linear infinite;
+}
+.wbob {
+  animation: wbob 0.45s ease-in-out infinite;
+}
+.w-legf {
+  animation: stride 0.9s ease-in-out infinite;
+}
+.w-legb {
+  animation: strideB 0.9s ease-in-out infinite;
+}
+.w-arm {
+  animation: armSw 0.9s ease-in-out infinite;
+}
+.cart {
+  animation: cartX 150s linear infinite;
+}
+.wheel {
+  animation: spin 3.4s linear infinite;
+}
+.ox-leg {
+  animation: oxLeg 1.5s ease-in-out infinite;
+}
+.ox-head {
+  animation: oxHead 1.5s ease-in-out infinite;
+}

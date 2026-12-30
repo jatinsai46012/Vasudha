@@ -1,0 +1,41 @@
+<div class="bh-panel kp-panel" id="kisanScanPanel" role="tabpanel" aria-labelledby="tabScan" data-testid="soil-scan-panel" hidden>
+  <span class="kp-edge" aria-hidden="true"></span>
+  <div class="kp-scroll">
+    <div class="kp-head">
+      <h2><span class="en">Scan a soil report</span><span class="te" lang="te">నేల పరీక్ష నివేదికను స్కాన్ చేయండి</span></h2>
+      <span class="kisan-mode">AI model</span>
+    </div>
+    <p class="kisan-note warn" id="kScanOff" hidden>
+      Soil scanning is off. Add <b>GROQ_API_KEY</b> (or <b>GOOGLE_API_KEY</b>) to <b>bhoomi-backend/.env</b> and restart the server. You can still chat
+      with Kisan Bot in basic mode.
+    </p>
+    <p class="hint">
+      Take a clear, bright photo of the values table on your Soil Health Card or lab report. Kisan Bot reads pH, EC, organic
+      carbon, nitrogen, phosphorus, potassium, zinc, iron, moisture and temperature when they are printed. Check every value
+      before saving.
+    </p>
+    <div class="kp-drop">
+      <div class="kp-paper" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
+      <div class="kisan-upload-row">
+        <label class="btn btn-primary kisan-file-btn" id="kReportBtn" for="kScanReportFile" data-testid="soil-report-label"
+          >Upload soil report image</label
+        >
+        <input id="kScanReportFile" type="file" accept="image/png,image/jpeg,image/webp" hidden data-testid="soil-report-file" />
+      </div>
+      <p>
+        <b>No soil report?</b> Add a photo of your soil. Kisan Bot describes colour, texture and moisture and suggests a soil
+        type. A photo cannot give lab values like pH or NPK, and Kisan Bot will say so.
+      </p>
+      <label class="bh-btn-sm" id="kSoilBtn" for="kScanSoilFile" data-testid="soil-photo-label">Add soil photo</label>
+      <input id="kScanSoilFile" type="file" accept="image/png,image/jpeg,image/webp" hidden data-testid="soil-photo-file" />
+    </div>
+    <p class="kisan-progress" id="kScanProgress" hidden role="status" aria-live="polite"></p>
+    <p class="bh-form-err" id="kScanErr" role="alert" aria-live="polite"></p>
+    <p class="bh-form-ok" id="kScanOk" role="status" aria-live="polite"></p>
+    <div class="kisan-result" id="kScanResult" hidden data-testid="soil-scan-result"></div>
+    <div class="kisan-scans">
+      <h3>Your soil scans</h3>
+      <div id="kScanList" data-testid="soil-scan-list"><p class="bh-empty">Loading soil scans…</p></div>
+    </div>
+  </div>
+</div>

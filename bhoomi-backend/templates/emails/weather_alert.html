@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ brand }} · Weather alert</title>
+  <title>{{ brand }} · {{ heading }}</title>
 </head>
 <body style="margin:0;padding:0;background:#1a0b0e;font-family:Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#fde8e8;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#1a0b0e;padding:28px 12px;">
@@ -26,7 +26,7 @@
                   </td>
                   <td style="vertical-align:middle;">
                     <div style="font-size:24px;font-weight:800;letter-spacing:.08em;color:#ffffff;">{{ brand }}</div>
-                    <div style="font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#fecaca;margin-top:3px;">Weather alert</div>
+                    <div style="font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#fecaca;margin-top:3px;">{{ heading }}</div>
                   </td>
                 </tr>
               </table>
@@ -35,7 +35,7 @@
           <tr>
             <td style="padding:28px 30px;">
               <div style="display:inline-block;padding:5px 12px;border-radius:999px;background:#7f1d1d;color:#fecaca;font-size:11px;letter-spacing:.14em;text-transform:uppercase;margin-bottom:14px;">
-                Bhoomi alert{% if village %} · {{ village }}{% endif %}
+                {{ brand }} alert{% if village %} · {{ village }}{% endif %}
               </div>
               {% if language in ('te', 'both') %}
               <div style="font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#fca5a5;margin:0 0 8px;">తెలుగు</div>
@@ -53,14 +53,17 @@
                 </tr>
               </table>
               <p style="margin:18px 0 0;font-size:12.5px;line-height:1.6;color:#fca5a5;">
-                Model-derived guidance, not an official warning. Check IMD alerts for authoritative notices.
-                You receive this email because you turned on Bhoomi email alerts.
+                {% if is_weather %}Model-derived guidance, not an official warning. Check IMD alerts for authoritative notices.{% endif %}
+                You receive this alert email from {{ sender_name }} through {{ brand }}.
+                {% if unsubscribe_url %}
+                <br><a href="{{ unsubscribe_url }}" style="color:#fecaca;text-decoration:underline;">Unsubscribe this email address from weather alerts</a>
+                {% endif %}
               </p>
             </td>
           </tr>
           <tr>
             <td style="padding:16px 30px;border-top:1px solid #5b1a1f;font-size:11.5px;color:#e9a3a3;">
-              &copy; {{ year }} {{ brand }} · Agricultural weather and field companion · Automated alert message.
+              &copy; {{ year }} {{ brand }} · Agricultural weather and field companion · Alert message from {{ sender_name }}.
             </td>
           </tr>
         </table>

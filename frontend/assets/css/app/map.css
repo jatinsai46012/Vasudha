@@ -1,0 +1,561 @@
+/* District map: raised land in a moving sea */
+
+.mapbox {
+  position: relative;
+  overflow: hidden;
+  border: 0;
+  border-radius: 24px;
+  background: #0a1536;
+  box-shadow:
+    0 40px 80px -30px rgba(20, 24, 50, 0.75),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+.mapbox svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1000 / 850;
+  cursor: default;
+}
+
+.ap-grid {
+  stroke: rgba(160, 200, 255, 0.1);
+  stroke-width: calc(var(--px, 1) * 1px);
+}
+.ap-wave {
+  fill: none;
+  stroke: rgba(150, 205, 255, 0.2);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.ap-shelf {
+  fill: none;
+  stroke: #4aa0d8;
+  stroke-linejoin: round;
+  opacity: 0.07;
+}
+.ap-shelf.s1 {
+  opacity: 0.1;
+}
+.ap-shelf.s2 {
+  opacity: 0.16;
+}
+
+.ap-cliff path {
+  fill: #4a2a1c;
+  fill-rule: evenodd;
+  transform: translate(calc(var(--ex, 0) * var(--k) * var(--px, 1) * 0.08px), calc(var(--k) * var(--px, 1) * 1.25px));
+}
+.ap-cliff path:first-child {
+  filter: drop-shadow(0 16px 16px rgba(0, 4, 20, 0.75));
+}
+
+#mapDistricts path {
+  stroke: rgba(52, 26, 12, 0.78);
+  stroke-width: calc(var(--px, 1) * 1.1px);
+  stroke-linejoin: round;
+  cursor: pointer;
+  outline: none;
+  transition:
+    fill 0.5s,
+    filter 0.3s;
+}
+#mapDistricts path:focus-visible {
+  stroke: #fff;
+  stroke-width: calc(var(--px, 1) * 3px);
+}
+
+.ap-mandals {
+  fill: none;
+  stroke: rgba(50, 24, 10, 0.24);
+  stroke-width: calc(var(--px, 1) * 0.55px);
+  pointer-events: none;
+  transition: stroke 0.5s;
+}
+.is-near .ap-mandals {
+  stroke: rgba(50, 24, 10, 0.5);
+}
+.ap-river {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.ap-river.bed {
+  stroke: #2d7fbe;
+  stroke-width: calc(var(--px, 1) * 2.6px);
+  opacity: 0.9;
+}
+.ap-river.flow {
+  stroke: #c9efff;
+  stroke-width: calc(var(--px, 1) * 1.2px);
+  stroke-dasharray: 5 22;
+}
+.ap-coast {
+  fill: none;
+  stroke: #ffe9bf;
+  stroke-width: calc(var(--px, 1) * 1.6px);
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.ap-shine {
+  pointer-events: none;
+  mix-blend-mode: soft-light;
+}
+
+.ap-lift {
+  pointer-events: none;
+  opacity: 0;
+}
+.ap-lift .side {
+  fill: #7a4120;
+}
+.ap-lift .top {
+  stroke: #fff6df;
+  stroke-width: calc(var(--px, 1) * 1.8px);
+  stroke-linejoin: round;
+  filter: brightness(1.16) saturate(1.1);
+}
+.ap-lift.up {
+  opacity: 1;
+  filter: drop-shadow(0 calc(var(--px, 1) * 12px) calc(var(--px, 1) * 10px) rgba(10, 4, 0, 0.55));
+}
+.ap-lift.up path {
+  animation: ap-rise 0.55s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+.ap-lift .top {
+  --k: 0;
+}
+@keyframes ap-rise {
+  from {
+    transform: none;
+  }
+  to {
+    transform: translate(
+      calc(var(--ex, 0) * var(--px, 1) * (8 - var(--k)) * -0.1px),
+      calc(var(--px, 1) * (var(--k) * 1.3px - 11px))
+    );
+  }
+}
+
+.ap-names {
+  pointer-events: none;
+}
+.ap-names text {
+  font:
+    700 calc(var(--px, 1) * 12.5px) / 1 "Vasudha Text",
+    sans-serif;
+  fill: #fff8e8;
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: rgba(46, 20, 8, 0.82);
+  stroke-width: calc(var(--px, 1) * 3px);
+  stroke-linejoin: round;
+}
+.ap-names .sea text {
+  text-anchor: start;
+  stroke: rgba(8, 18, 48, 0.85);
+  fill: #dff1ff;
+}
+.ap-names .land text {
+  text-anchor: end;
+  stroke: rgba(8, 18, 48, 0.85);
+  fill: #dff1ff;
+}
+.ap-names .lead {
+  fill: none;
+  stroke: rgba(223, 241, 255, 0.45);
+  stroke-width: calc(var(--px, 1) * 0.9px);
+}
+.ap-names .hq {
+  fill: #fff;
+  stroke: #7a2a12;
+  stroke-width: calc(var(--px, 1) * 1.6px);
+  r: calc(var(--px, 1) * 3px);
+  transition: r 0.3s;
+}
+.ap-names .is-hot text {
+  fill: #ffd873;
+  font-size: calc(var(--px, 1) * 15px);
+}
+.ap-names .is-hot .hq {
+  r: calc(var(--px, 1) * 5.5px);
+  fill: #ffd873;
+}
+.ap-names .is-hot .lead {
+  stroke: #ffd873;
+}
+.ap-names .is-hot.in text {
+  transform: translateY(calc(var(--px, 1) * -11px));
+}
+.tiny .ap-names g:not(.is-hot) :is(text, .lead) {
+  display: none;
+}
+.is-near .ap-names .lead {
+  display: none;
+}
+.is-near .ap-names g:not(.is-hot):not(.in) text {
+  display: none;
+}
+
+.ap-compass circle {
+  fill: rgba(10, 22, 58, 0.55);
+  stroke: rgba(255, 226, 170, 0.7);
+  stroke-width: 1.4;
+}
+.ap-compass .tick {
+  fill: none;
+  stroke-dasharray: 1.5 8.45;
+  stroke-width: 6;
+  opacity: 0.7;
+}
+.ap-compass .n {
+  fill: #ff8a4c;
+}
+.ap-compass .s {
+  fill: #dfe8ff;
+}
+.ap-compass text,
+.ap-scale text {
+  font:
+    700 17px "Vasudha Text",
+    sans-serif;
+  fill: #ffe6b8;
+  text-anchor: middle;
+}
+.ap-scale path {
+  fill: none;
+  stroke: #ffe6b8;
+  stroke-width: 2;
+}
+.ap-compass,
+.ap-scale {
+  transition: opacity 0.4s;
+}
+.is-near :is(.ap-compass, .ap-scale) {
+  opacity: 0;
+}
+
+.ap-total {
+  position: absolute;
+  left: 22px;
+  top: 18px;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  color: #fff3d8;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+.ap-total b {
+  font:
+    800 clamp(38px, 5vw, 64px) / 1 "Vasudha Display",
+    sans-serif;
+  color: #ffcf78;
+  font-variant-numeric: tabular-nums;
+}
+.ap-total span {
+  font:
+    600 15px / 1.2 "Vasudha Text",
+    sans-serif;
+}
+.is-near .ap-total {
+  opacity: 0;
+}
+
+.ap-back {
+  position: absolute;
+  left: 16px;
+  top: 16px;
+  z-index: 3;
+  padding: 11px 16px;
+  border: 0;
+  border-radius: 12px;
+  cursor: pointer;
+  font:
+    600 14px / 1 "Vasudha Text",
+    sans-serif;
+  color: #fff;
+  background: rgba(18, 26, 64, 0.82);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 10px 24px rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(-14px);
+  transition: 0.35s cubic-bezier(0.2, 1.2, 0.3, 1);
+}
+.is-near .ap-back {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+
+.ap-card {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 6px 26px;
+  margin-top: 12px;
+  padding: 16px 20px;
+  border-radius: 20px;
+  color: #fff6e4;
+  background: linear-gradient(120deg, #17224f, #0d1738);
+  box-shadow:
+    0 18px 40px -20px rgba(20, 24, 50, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+.ap-card .ap-name {
+  font:
+    800 22px / 1.15 "Vasudha Display",
+    sans-serif;
+  color: #ffd78a;
+}
+.ap-card .ap-te {
+  font:
+    600 15px / 1.4 "Vasudha Telugu",
+    sans-serif;
+  opacity: 0.85;
+}
+.ap-card dl {
+  display: contents;
+}
+.ap-card dl > div {
+  display: grid;
+  gap: 3px;
+}
+.ap-card dt {
+  font-size: 12.5px;
+  opacity: 0.72;
+}
+.ap-card dd {
+  margin: 0;
+  font:
+    700 16px / 1.2 "Vasudha Text",
+    sans-serif;
+}
+.ap-card .ap-foot {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 14px;
+}
+.ap-card button {
+  border: 0;
+  border-radius: 11px;
+  padding: 10px 15px;
+  cursor: pointer;
+  font:
+    700 14px / 1 "Vasudha Text",
+    sans-serif;
+  color: #2a1404;
+  background: linear-gradient(180deg, #ffd98a, #ffb35c);
+}
+.ap-card button:hover {
+  filter: brightness(1.08);
+}
+
+.ap-list {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 4px 2px 12px;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #b98a54 transparent;
+}
+.ap-list button {
+  padding: 10px 14px;
+  border: 1px solid rgba(94, 60, 26, 0.3);
+  border-radius: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  color: #4a2f14;
+  background: rgba(255, 252, 244, 0.75);
+  font:
+    600 14px / 1 "Vasudha Text",
+    sans-serif;
+  transition:
+    transform 0.3s cubic-bezier(0.3, 1.6, 0.4, 1),
+    background 0.25s,
+    color 0.25s;
+}
+.ap-list .is-hot button {
+  color: #fff3da;
+  background: #1a2657;
+  border-color: #1a2657;
+  transform: translateY(-3px);
+}
+
+@media (max-width: 640px) {
+  .ap-card {
+    grid-template-columns: 1fr 1fr;
+  }
+  .ap-card .ap-title {
+    grid-column: 1 / -1;
+  }
+  .ap-total {
+    left: 14px;
+    top: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.rm) .ap-wave {
+    animation: ap-wave 5s calc(var(--w) * -0.7s) ease-in-out infinite alternate;
+  }
+  @keyframes ap-wave {
+    from {
+      transform: translateX(-26px);
+      opacity: 0.5;
+    }
+    to {
+      transform: translateX(26px);
+      opacity: 1;
+    }
+  }
+  body:not(.rm) .ap-shelf {
+    animation: ap-shelf 4.6s ease-in-out infinite alternate;
+  }
+  @keyframes ap-shelf {
+    to {
+      opacity: 0.24;
+    }
+  }
+  body:not(.rm) .ap-river.flow {
+    animation: ap-flow 1.8s linear infinite;
+  }
+  @keyframes ap-flow {
+    to {
+      stroke-dashoffset: -27;
+    }
+  }
+  body:not(.rm) .needle {
+    animation: ap-needle 6s ease-in-out infinite;
+  }
+  @keyframes ap-needle {
+    0%,
+    100% {
+      transform: rotate(-5deg);
+    }
+    40% {
+      transform: rotate(6deg);
+    }
+    60% {
+      transform: rotate(-2deg);
+    }
+  }
+
+  /* entrance: the coast is drawn, the districts drop in from Srikakulam to Chittoor, then names and rivers */
+  body:not(.rm)
+    .mapbox:not(.go)
+    :is(.ap-coast, .ap-cliff, .ap-mandals, .ap-river, .ap-names, #mapDistricts, .ap-lift, .ap-compass, .ap-scale) {
+    opacity: 0;
+  }
+  body:not(.rm) .go .ap-coast {
+    stroke-dasharray: 1;
+    animation: ap-draw 2.3s cubic-bezier(0.5, 0, 0.2, 1) both;
+  }
+  @keyframes ap-draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+  body:not(.rm) .go .ap-cliff {
+    animation: ap-in 1s 1.1s both;
+  }
+  body:not(.rm) .go #mapDistricts path {
+    animation: ap-drop 0.85s calc(0.5s + var(--n) * 62ms) cubic-bezier(0.2, 1.3, 0.35, 1) backwards;
+  }
+  @keyframes ap-drop {
+    from {
+      opacity: 0;
+      transform: translateY(-130px);
+    }
+    40% {
+      opacity: 1;
+    }
+  }
+  body:not(.rm) .go .ap-mandals {
+    animation: ap-in 1.2s 2.5s backwards;
+  }
+  body:not(.rm) .go .ap-river {
+    animation-name: ap-in, ap-flow;
+    animation-duration: 1.2s, 1.8s;
+    animation-delay: 2.3s, 0s;
+    animation-iteration-count: 1, infinite;
+    animation-timing-function: ease, linear;
+    animation-fill-mode: backwards;
+  }
+  body:not(.rm) .go .ap-names g {
+    animation: ap-name 0.6s calc(1.7s + var(--n) * 55ms) cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+  }
+  @keyframes ap-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes ap-name {
+    from {
+      opacity: 0;
+      transform: translateX(-16px);
+    }
+  }
+  body:not(.rm) .go .ap-lift {
+    animation: ap-in 0.5s 2.6s backwards;
+  }
+  body:not(.rm) .go :is(.ap-compass, .ap-scale) {
+    animation: ap-in 0.9s 2.4s backwards;
+  }
+  body:not(.rm) .ap-names .is-hot .hq {
+    animation: ap-beat 1.1s ease-in-out infinite alternate;
+  }
+  @keyframes ap-beat {
+    to {
+      r: calc(var(--px, 1) * 8px);
+    }
+  }
+  body:not(.rm) .ap-card.swap :is(.ap-name, .ap-te, dd) {
+    animation: ap-swap 0.5s cubic-bezier(0.2, 1.2, 0.3, 1);
+  }
+  @keyframes ap-swap {
+    from {
+      opacity: 0;
+      transform: translateY(14px) rotateX(-50deg);
+    }
+  }
+
+  /* the map stands up from the table as it scrolls in */
+  @supports (animation-timeline: view()) {
+    body:not(.rm) .map-stage {
+      perspective: 1300px;
+    }
+    body:not(.rm) .map-stage .mapbox {
+      animation: ap-tilt linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 40%;
+      transform-origin: 50% 100%;
+    }
+    @keyframes ap-tilt {
+      from {
+        rotate: x 58deg;
+        scale: 0.82;
+        translate: 0 60px;
+      }
+      to {
+        rotate: x 0deg;
+        scale: 1;
+        translate: 0 0;
+      }
+    }
+  }
+}
+
+.work-grid > * {
+  min-width: 0;
+}

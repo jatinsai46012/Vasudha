@@ -1,0 +1,61 @@
+<div class="map-stage" data-testid="ap-map">
+  <div class="mapbox">
+    <svg id="apMap" viewBox="-14 -44 1090 926.5" role="group" aria-labelledby="mapTitle">
+      <title id="mapTitle">Map of the 28 districts of Andhra Pradesh</title>
+      <defs>
+        <radialGradient id="apSea" cx=".62" cy=".62" r=".62">
+          <stop offset="0" stop-color="#1c5a8f" />
+          <stop offset=".5" stop-color="#123768" />
+          <stop offset="1" stop-color="#0a1839" />
+        </radialGradient>
+        <radialGradient id="apShine" gradientUnits="userSpaceOnUse" cx="620" cy="150" r="330">
+          <stop offset="0" stop-color="#fff" stop-opacity=".85" />
+          <stop offset="1" stop-color="#fff" stop-opacity="0" />
+        </radialGradient>
+      </defs>
+      <g id="apWorld"></g>
+      <g class="pin-grp" id="pinGrp">
+        <g id="pinScale">
+          <circle class="ring" id="r1" r="10" fill="none" stroke="#fff" stroke-width="2.4" />
+          <circle class="ring" id="r2" r="10" fill="none" stroke="#ffd873" stroke-width="1.6" />
+          <g id="pin">
+            <path
+              d="M0 0c0-9 7-16 16-16s16 7 16 16c0 11-16 27-16 27S0 11 0 0Z"
+              transform="translate(-16,-27)"
+              fill="#e2452b"
+              stroke="#fff"
+              stroke-width="1.6"
+            />
+            <circle cy="-27" r="5.4" fill="#fff6e4" />
+          </g>
+        </g>
+      </g>
+    </svg>
+    <p class="ap-total">
+      <b id="apTotal">28</b><span class="en">districts of<br />Andhra Pradesh</span
+      ><span class="te" lang="te">ఆంధ్రప్రదేశ్<br />జిల్లాలు</span>
+    </p>
+    <button type="button" class="ap-back" id="apBack">All districts</button>
+    <div id="mapLabel" aria-hidden="true"></div>
+  </div>
+  <div class="ap-card" id="apCard" aria-live="off">
+    <div class="ap-title">
+      <p class="ap-name"></p>
+      <p class="ap-te" lang="te"></p>
+    </div>
+    <dl>
+      <div>
+        <dt>Headquarters</dt>
+        <dd class="ap-hq"></dd>
+      </div>
+      <div>
+        <dt>Villages in VASUDHA</dt>
+        <dd class="ap-count"></dd>
+      </div>
+    </dl>
+    <p class="ap-foot">
+      <span class="ap-region"></span><span id="mapCoord"></span><button type="button" id="apFind">Search a village here</button>
+    </p>
+  </div>
+  <ol class="ap-list" id="apList" aria-label="Districts of Andhra Pradesh"></ol>
+</div>

@@ -1,0 +1,239 @@
+/* Story page: four pictures joined by a growing vine */
+
+.story {
+  position: relative;
+  margin-top: clamp(30px, 6vh, 70px);
+}
+
+#chapters .ch {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  grid-template-areas: "scene number" "scene title" "scene text";
+  grid-template-rows: 1fr auto 1.2fr;
+  gap: 0 clamp(60px, 8vw, 130px);
+  align-items: end;
+  padding: clamp(46px, 9vh, 100px) 0;
+  border: 0;
+  perspective: 1300px;
+}
+#chapters .ch:nth-of-type(even) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  grid-template-areas: "number scene" "title scene" "text scene";
+}
+.ch-scene {
+  grid-area: scene;
+  align-self: center;
+  position: relative;
+  height: clamp(320px, 62vh, 560px);
+  border-radius: 30px;
+  overflow: hidden;
+  box-shadow:
+    0 50px 90px -30px rgba(0, 0, 0, 0.8),
+    0 0 0 1px rgba(255, 255, 255, 0.12),
+    0 0 90px -20px rgba(255, 170, 90, 0.28);
+}
+.ch-scene canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#chapters .ch-n {
+  grid-area: number;
+  padding: 0;
+  font:
+    800 clamp(88px, 13vw, 190px) / 0.8 "Vasudha Display",
+    sans-serif;
+  letter-spacing: -0.04em;
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgba(255, 196, 107, 0.65);
+  background: linear-gradient(0deg, #ffc46b calc(var(--p, 0) * 100%), transparent calc(var(--p, 0) * 100% + 1%));
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+#chapters .ch h3 {
+  grid-area: title;
+  margin-top: 18px;
+  font-size: clamp(32px, 4.6vw, 64px);
+}
+#chapters .ch p {
+  grid-area: text;
+  align-self: start;
+  margin-top: 18px;
+  font-size: clamp(16px, 1.35vw, 18.5px);
+  line-height: 1.65;
+  opacity: 0.86;
+}
+
+/* the vine */
+.story-vine {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 60px;
+  margin-left: -30px;
+  pointer-events: none;
+}
+.story-vine svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.story-vine .stem {
+  fill: none;
+  stroke: #7fb84a;
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.story-vine .grow {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(-10px -40px calc(100% - var(--grown, 0) * 100%) -40px);
+}
+.story-vine .ghost {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.1);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.story-vine i {
+  position: absolute;
+  left: 50%;
+  width: 34px;
+  height: 20px;
+  border-radius: 0 100% 0 100%;
+  background: linear-gradient(135deg, #a4d468, #4f8f3a);
+  transform-origin: 0 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.rm) .story-vine i {
+    scale: clamp(0, (var(--grown, 0) - var(--at)) * 22, 1);
+    transition: scale 0.4s cubic-bezier(0.3, 1.7, 0.4, 1);
+    animation: story-leaf 3.4s calc(var(--at) * -9s) ease-in-out infinite alternate;
+  }
+  @keyframes story-leaf {
+    from {
+      transform: rotate(calc(var(--turn) - 7deg));
+    }
+    to {
+      transform: rotate(calc(var(--turn) + 7deg));
+    }
+  }
+
+  @supports (animation-timeline: view()) {
+    body:not(.rm) .ch-scene {
+      animation: story-open linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 46%;
+      transform-origin: 50% 100%;
+    }
+    @keyframes story-open {
+      from {
+        rotate: x 46deg;
+        scale: 0.74;
+        translate: -16vw 12vh;
+        clip-path: inset(18% 24% 18% 24% round 60px);
+      }
+      to {
+        rotate: x 0deg;
+        scale: 1;
+        translate: 0 0;
+        clip-path: inset(0 0 0 0 round 30px);
+      }
+    }
+    body:not(.rm) #chapters .ch:nth-of-type(even) .ch-scene {
+      animation-name: story-open-right;
+    }
+    @keyframes story-open-right {
+      from {
+        rotate: x 46deg;
+        scale: 0.74;
+        translate: 16vw 12vh;
+        clip-path: inset(18% 24% 18% 24% round 60px);
+      }
+      to {
+        rotate: x 0deg;
+        scale: 1;
+        translate: 0 0;
+        clip-path: inset(0 0 0 0 round 30px);
+      }
+    }
+    body:not(.rm) #chapters .ch-n {
+      animation: story-number linear both;
+      animation-timeline: view();
+      animation-range: entry 0% exit 100%;
+    }
+    @keyframes story-number {
+      from {
+        translate: 0 22vh;
+        scale: 1.7;
+      }
+      45%,
+      55% {
+        translate: 0 0;
+        scale: 1;
+      }
+      to {
+        translate: 0 -14vh;
+        scale: 0.8;
+      }
+    }
+    body:not(.rm) #chapters .ch h3 {
+      animation: story-title linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 34%;
+      transform-origin: 0 100%;
+    }
+    @keyframes story-title {
+      from {
+        translate: 14vw 0;
+        rotate: y 62deg;
+        opacity: 0;
+      }
+      to {
+        translate: 0 0;
+        rotate: y 0deg;
+        opacity: 1;
+      }
+    }
+    body:not(.rm) #chapters .ch p {
+      animation: story-text linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 32%;
+    }
+    @keyframes story-text {
+      from {
+        translate: 0 9vh;
+        opacity: 0;
+      }
+      to {
+        translate: 0 0;
+        opacity: 1;
+      }
+    }
+  }
+}
+
+@media (max-width: 860px) {
+  #chapters .ch,
+  #chapters .ch:nth-of-type(even) {
+    grid-template: "scene scene" auto "number title" auto "text text" auto / auto 1fr;
+    gap: 0 18px;
+    align-items: end;
+    padding: 34px 0;
+  }
+  .ch-scene {
+    height: 58vw;
+    min-height: 240px;
+    border-radius: 22px;
+  }
+  #chapters .ch-n {
+    font-size: 74px;
+    margin-top: 20px;
+  }
+  .story-vine {
+    display: none;
+  }
+}

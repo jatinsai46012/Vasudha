@@ -1,0 +1,177 @@
+/* Responsive */
+@media (max-width: 1024px) {
+  .hero-grid {
+    grid-template-columns: 1fr;
+    gap: 26px;
+  }
+  .work-grid,
+  .soil-panel,
+  .f-grid {
+    grid-template-columns: 1fr;
+  }
+  .ch {
+    grid-template-columns: 56px 1fr;
+  }
+  .ch h3,
+  .ch p {
+    grid-column: 2;
+  }
+  .ch-art {
+    display: none;
+  }
+  #hero {
+    min-height: 94svh;
+  }
+}
+@media (max-width: 620px) {
+  .row2 {
+    grid-template-columns: 1fr;
+  }
+  .kpis {
+    grid-template-columns: 1fr 1fr;
+  }
+  .slab {
+    grid-template-columns: 1fr;
+  }
+  .marq-track > span {
+    font-size: 30px;
+  }
+  .hero-strip .chip:nth-child(n + 4) {
+    display: none;
+  }
+  /* fixed bottom placement collides with the hero CTA and footer text on
+     phones, and the top-right corner is already taken by the language pill
+     and the page-menu bar, so dock the toggle bar just below them */
+  #mo {
+    left: auto;
+    right: 10px;
+    bottom: auto;
+    top: calc(66px + env(safe-area-inset-top, 0px));
+    justify-content: flex-end;
+    gap: 6px;
+  }
+  #mo button {
+    padding: 7px 11px;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+  }
+  .cue {
+    display: none;
+  }
+  .panel {
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  /* chapters: stack fully so the number never squeezes the paragraph */
+  .ch {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding-block: 24px;
+  }
+  .ch-n {
+    padding-top: 0;
+  }
+  .ch h3,
+  .ch p {
+    grid-column: 1;
+  }
+}
+@media (max-width: 380px) {
+  #mo button {
+    padding: 7px 10px;
+    font-size: 11px;
+  }
+  .gate-word {
+    font-size: clamp(40px, 15vw, 120px);
+  }
+}
+@media (hover: none) {
+  .chip:hover,
+  .btn-ghost:hover,
+  .crop:hover,
+  .kpi:hover,
+  .step:hover {
+    transform: none;
+  }
+}
+/* performance / reduced motion */
+.perf .grain,
+.perf .leafx,
+.perf .bug,
+.perf .ray-grp,
+.perf .skyglow,
+.perf .haze,
+.perf .ripple {
+  display: none;
+}
+.perf .sun-core,
+.perf .star,
+.perf .shim,
+.perf .sunrise,
+.perf .gusty,
+.perf .bob-b {
+  animation: none;
+}
+.perf .cloud {
+  animation-duration: 260s;
+}
+.perf * {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.perf .panel {
+  background: rgba(10, 15, 36, 0.94);
+}
+.perf .ac {
+  background: #070b1c;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.18s !important;
+    scroll-behavior: auto !important;
+  }
+  .rv {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .rv-mask > i,
+  .h-line > i,
+  .gate-word span {
+    transform: none !important;
+    opacity: 1 !important;
+  }
+  .panel,
+  .hero-tag,
+  .hero-te,
+  .hero-strip,
+  .cue,
+  .gate-sub,
+  .gate-mark {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .crop {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .grain {
+    display: none;
+  }
+}
+.rm .rv,
+.rm .crop {
+  opacity: 1 !important;
+  transform: none !important;
+}
+.rm .hero-te {
+  opacity: 1 !important;
+}
+.paused #scene *,
+.paused .marq-track,
+.paused .grain {
+  animation-play-state: paused !important;
+}

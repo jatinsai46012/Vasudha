@@ -1,4 +1,4 @@
-# Bhoomi API Documentation
+# VASUDHA API Documentation
 
 Base URL: `http://localhost:8787` (or your deployment URL).
 
@@ -68,21 +68,26 @@ Rate limit: 10/hour. Body (`application/json`, unknown fields rejected):
 
 - Email is normalized, phone becomes E.164 (`+91...`), password needs 8+ chars
   with a letter and a number/symbol, not common, not containing name/email.
-- Creates an unverified user, stores a SHA-256 hash of a single-use verification
-  link token (expires in 24h) and a hashed 6-digit code (expires in 10 min, max
-  5 attempts), sends one Resend verification email with both, logs activity.
-- `201` with `data: {user, verification_email_sent}`. `409` duplicate email/phone.
+- Creates an unverified user, stores a hashed 6-digit OTP code (expires in 10 min,
+  max 5 attempts), sends it by email through SMTP, and logs activity.
+- **Always** returns the same generic `201` with `data: {pending: true}` — the API
+  never reveals whether an email or phone is already registered. If the email or
+  phone belongs to an existing account, no account is changed and no email is sent.
 
 ### POST /api/auth/login
-Rate limit: 20/minute. Body: `{email, password}`. The existing sign-in page also
-sends `name, place, phone, password`; if the email is new, an unverified account
-is created and a verification email is sent, and the API returns `403` with
-`data.requires_verification = true` (the user must verify before entering).
+Rate limit: 20/minute. Body: `{email, password}`.
 
 - `200`: `data: {user, access_token, refresh_token, token_type, expires_in, refresh_expires_at}`; cookies set; `last_login_at`, login log and activity saved.
 - `401`: generic "Invalid email or password." (same for unknown email and wrong password).
 - `403`: unverified or inactive account. `429`: temporary lockout after 5 failed
   attempts (15 minutes).
+
+Legacy signup payloads sent to `/api/auth/login` (containing any of `name`, `place`,
+`phone`) never enumerate accounts either: a new email creates an unverified account
+and sends a verification email; an existing email (verified, wrong password, locked
+or suspended) returns the same generic `403` `requires_verification` response; a
+duplicate phone returns the same generic `403`. No session is issued and no email
+is sent to an existing account.
 
 ### POST /api/auth/logout
 Revokes the current session, records `logout_time`, clears cookies. Works with
@@ -104,34 +109,27 @@ Lists active sessions: `{id, created_at, expires_at, device_information, current
 ### DELETE /api/auth/sessions/<id>  (auth)
 Revokes one of your own sessions. `404` for other users' sessions.
 
-### POST /api/auth/verify-email
-Body: `{token}`. Single-use, expiring, hash-only token. Marks
-`is_email_verified = true`, sets `email_verified_at`, logs `email_verified`.
-`GET /verify-email?token=...` also works (from the email link) and redirects to
-`FRONTEND_URL/?go=login&verified=1|0`.
-
 ### POST /api/auth/verify-email-code
 Rate limit: 20/min. Body: `{email, code}` where `code` is the 6-digit code from
 the verification email (used by the Sign up page). Codes are stored as keyed
 HMAC-SHA256 hashes, expire after 10 minutes, allow 5 wrong attempts, and are
 deleted on success. `200 {verified: true, email}`; `400` invalid/expired/missing
 code; `429` too many wrong attempts; `422` malformed code. Unknown emails get the
-same `400` message as a wrong code. When both link and code exist, using one
-invalidates the other.
+same `400` message as a wrong code. No link-based verification is sent.
 
 ### POST /api/auth/resend-verification
 Rate limit: 5/15 min. Body: `{email}`. Generic `200 {requested: true}` regardless
-of whether the account exists. Sends a fresh link token and a fresh 6-digit code
-if the account is unverified. 60-second cooldown per account.
+of whether the account exists. Sends a fresh 6-digit OTP code if the account is
+unverified. 60-second cooldown per account.
 
 ### POST /api/auth/forgot-password
 Rate limit: 5/hour. Body: `{email}`. Generic `200 {requested: true}`. Sends a
-single-use reset link (30 min, SHA-256 hash stored) if the account exists.
+single-use 6-digit reset code (30 min, HMAC hash stored) if the account exists.
 
 ### POST /api/auth/reset-password
-Body: `{token, new_password, confirm_password}`. Validates strength, consumes
-token once, updates Argon2id hash, revokes all sessions, logs `password_reset`.
-The email link opens a small built-in reset page at `GET /reset-password?token=...`.
+Body: `{email, code, new_password, confirm_password}`. Validates strength, checks
+the 6-digit reset code (single use, max 5 attempts), updates the Argon2id hash,
+revokes all sessions, and logs `password_reset`.
 
 ## User profile endpoints
 
@@ -199,6 +197,63 @@ Deletes only your own record; logs `record_deleted`.
 - `PUT /api/planner/tasks/<id>` — partial update
 - `DELETE /api/planner/tasks/<id>`
 
+## Soil scan and Kisan Bot endpoints (auth)
+
+Images are read by Groq when `GROQ_API_KEY` is set (chat/report model `GROQ_MODEL`,
+default `openai/gpt-oss-120b`; image model `GROQ_VISION_MODEL`, default
+`qwen/qwen3.8-27b`; `AI_TIMEOUT_SECONDS`, default 45). Create a key at
+https://console.groq.com/keys. When `GROQ_API_KEY` is empty and `GOOGLE_API_KEY`
+is set, Google AI Studio (Gemini, `GEMINI_MODEL`, default `gemini-3.5-flash`) is the
+fallback. When both keys are empty, image scanning returns `503` and Kisan Bot chat answers
+from built-in rules using saved soil data (`ai: false`, `mode: "basic"`). No soil value
+is invented: readings come from the uploaded report or from the farmer's own edits.
+
+### GET /api/soil/scans
+Your soil scans (newest first, `limit` 1..50, default 20):
+`{scans: [{id, kind: "report"|"soil", image_url, readings, soil_type, summary, details, confidence, model, record_id, created_at, updated_at}], ai_configured, model, soil_types, soil_units}`.
+
+### POST /api/soil/scans  (multipart: `kind`=`report`|`soil`, `file`=image)
+Rate limit: 20/hour. PNG/JPEG/WEBP, checked by extension, magic bytes and size
+(max 5 MB). Stored under `uploads/soil_scans/<user_id>/<uuid>.<ext>`.
+- `kind=report`: the AI model reads the Soil Health Card or lab report. It extracts only the
+  printed values (`ph`, `ec`, `organic_carbon`, `nitrogen`, `phosphorus`, `potassium`,
+  `zinc`, `iron`, `moisture`, `temperature`), converts EC uS/cm to dS/m and organic
+  carbon g/kg to %, and drops missing or out-of-range values. Returns `422` when the
+  image is not a soil report or no value is readable.
+- `kind=soil` (when the farmer has no soil report): the AI model describes the visible
+  colour, texture, moisture, organic matter and a likely soil type. No lab numbers are
+  produced; the UI labels this a visual estimate only.
+Returns `201 {scan, ai_configured, model}`.
+
+### PUT /api/soil/scans/<id>
+Rate limit: 120/hour. Body `{readings?, soil_type?}` with the same validation as field
+records (`422` on unknown keys or out-of-range values). Lets the farmer correct or add
+values before saving.
+
+### POST /api/soil/scans/<id>/apply
+Rate limit: 60/hour. Body `{record_id?}`. Saves the scan into a field record:
+- with `record_id`: merges the scan readings into that record's `soil_data` and sets
+  `soil_type` when the scan has one;
+- without `record_id`: creates a new field record (`Soil scan field`) from the scan
+  using the user's village and district. A soil type is required (`422` otherwise).
+Returns `{scan, record}` (`201` when a record is created). Logs `soil_data_submitted`.
+
+### GET /api/soil/scans/<id>/image
+Owner only. Returns the stored image with `Cache-Control: private, no-store`.
+
+### DELETE /api/soil/scans/<id>
+Owner only. Deletes the scan document and its image file.
+
+### GET /api/kisan/chat/history?limit=30
+Returns `{messages: [{id, role: "user"|"model", text, created_at}], ai_configured, model, context: {scan_id, kind, soil_type, created_at, has_readings} | null}` in oldest-first order.
+
+### POST /api/kisan/chat
+Rate limit: 60/hour. Body `{message}` (1..1000 characters, unknown fields rejected).
+Kisan Bot replies using the user's latest soil scan and latest field record. With
+`GROQ_API_KEY` or `GOOGLE_API_KEY` set it calls the AI model (`ai: true`, `mode: "ai"`); without a key it uses
+built-in rules (`ai: false`, `mode: "basic"`). Messages are stored in `kisan_chats`.
+Returns `{reply, ai, mode, scan_id}`.
+
 ## Weather endpoints (public, rate limited, cached)
 
 All accept `latitude`/`lat` and `longitude`/`lon` (`-90..90`, `-180..180`).
@@ -214,8 +269,22 @@ values are fabricated.
 
 ## Email alert and notification endpoints
 
-SMS and WhatsApp delivery are not part of Bhoomi. Weather alerts are sent by
-email through Resend to the user's chosen addresses (maximum 3).
+Email delivery uses SMTP (Gmail by default). Configure:
+`SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_USERNAME=jatinsai46012@gmail.com`,
+`SMTP_PASSWORD=<Google App Password>`, `SMTP_FROM_EMAIL=jatinsai46012@gmail.com`,
+`SMTP_FROM_NAME=TeamVasudha`, `EMAIL_TIMEOUT_SECONDS=15`,
+`SUPPORT_EMAIL=jatinsai46012@gmail.com`. When `SMTP_PASSWORD` (or another required
+SMTP value) is empty, `email_configured` is `false` and no mail is sent
+(in development, the message is written to `logs/email_outbox.log`).
+
+Email is used for exactly two purposes:
+1. **OTP verification codes** — the 6-digit code for new-account email verification
+   and the 6-digit code for password reset.
+2. **Weather alert messages** — sent to every saved alert email address.
+
+Email is used only for OTP verification codes and alert messages. Send Alert emails are sent from TeamVasudha <jatinsai46012@gmail.com> via SMTP.
+
+**Report tab email:** `POST /api/reports/email` sends a user-written message about a problem in VASUDHA to the TeamVasudha inbox (`SUPPORT_EMAIL`, fallback `SMTP_FROM_EMAIL`) with `Reply-To` set to the user's account email. Scheduled report emails (`GET/PUT/DELETE /api/reports/schedule`) go to the user's own account email.
 
 ### GET /api/alerts/subscription  (auth)
 Returns `{subscription, preferences}` for the signed-in user. `subscription` is
@@ -238,32 +307,48 @@ Rate limit: 20/hour. Body (extra keys like `created_at` from the frontend are ig
 
 - Validates and de-duplicates 1 to 3 email addresses. More than 3 → `422`.
 - Saves or updates the signed-in user's active subscription and logs activity.
-- Response `data`: `{subscription, email_count, auto_alerts}`.
-- Emails are only reported as sent when Resend accepts the message.
+- Response `data`: `{subscription, email_count, auto_alerts}`. `subscription`
+  includes `emails`, `village`, `district`, coordinates, alert levels and status.
+- No verification email is sent; alerts go to every saved address. Emails are only
+  reported as sent when the SMTP server accepts the message.
+
+### GET /api/alerts/unsubscribe?token=...  (public)
+One-click unsubscribe link included in every alert email (also sent as the
+`List-Unsubscribe` header). Removes that address and redirects to
+`{FRONTEND_URL}/bhoomi.html?alerts=unsubscribed|invalid` (an invalid token returns
+`alerts=invalid`).
 
 ### POST /api/alerts/unsubscribe  (auth)
 Turns the signed-in user's email alerts off (`404` when there is no subscription).
 
 ### GET /api/notifications  (auth)
 Pagination `page`, `per_page`. Returns notification logs with masked email
-recipient (`on***@example.com`), type, provider, message_type, status,
-provider_message_id, created_at, delivered_at, failure_reason.
+recipient (`on***@example.com`), type, provider (`smtp` or `none`),
+message_type, status, provider_message_id, created_at, delivered_at,
+failure_reason.
 
 ### GET /api/notifications/preferences  (auth)
-Current alert preferences (or defaults with `has_subscription: false`, the
-account email and `max_emails: 3`).
+Current alert preferences: `enabled`, `has_subscription`, `emails`, `village`,
+`district`, `latitude`, `longitude`, `alert_levels`, `preferred_language`,
+`max_emails` (or defaults with `has_subscription: false`, the account email and
+`max_emails: 3`).
 
 ### PUT /api/notifications/preferences  (auth)
-Update `emails` (1 to 3), `village`, `district`, `latitude`+`longitude`,
-`alert_levels`, `preferred_language`, `enabled`. Creates the subscription when
-it does not exist yet.
+Rate limit: 30/hour. Update `emails` (1 to 3), `village`, `district`,
+`latitude`+`longitude`, `alert_levels`, `preferred_language`, `enabled`.
+Creates the subscription when it does not exist yet. Response `data`:
+`{preferences}`.
 
-### Alert scheduler
-Runs every `ALERT_EVERY_HOURS` (default 3) in a background thread, guarded by a
-MongoDB lease so only one worker sends alerts. Checks active subscriptions with
-coordinates, fetches Open-Meteo forecasts, emails each of the up to 3 addresses,
-sends at most one alert per user per UTC day, and logs every attempt in
-`notification_logs`.
+### Alert scheduler (standalone process)
+`server.py` does not start any alert thread. Run `python scheduler.py` (loop,
+every `ALERT_EVERY_HOURS`, default 3), `python scheduler.py --once` (one cycle for
+cron / Task Scheduler / systemd timer) or `python scheduler.py --interval-minutes N`.
+A saved lease (`scheduler_locks`) ensures only one process sends a cycle at a
+time. It checks active subscriptions with coordinates, fetches Open-Meteo
+forecasts, emails every saved address (up to 3 per user) through SMTP, sends at
+most one normal alert per user per UTC day, and still delivers a severe alert
+later the same UTC day after a non-severe one (`last_alert_at` /
+`last_severe_alert_at`). Every attempt is logged in `notification_logs`.
 
 ## Report endpoints (auth)
 
@@ -275,6 +360,9 @@ or `account_overview`.
 - Builds a PDF under `uploads/reports/<user_id>/<report_id>.pdf` (path is
   generated, never user-supplied), stores the document in `reports`, logs
   `report_generated`. `201` with the report and `report_data`.
+- `report_data.analysis` holds a short AI analysis from Groq (`available: true`,
+  `provider`, `model`, `summary`, `actions`, `watch`). When no AI key is set, or the
+  AI call fails, `analysis.available` is `false` and the report still builds.
 
 ### GET /api/reports
 Your report history (paginated, without full `report_data`).
@@ -329,16 +417,18 @@ All admin actions are written to `user_activity_logs`.
 
 ## Health
 
-`GET /api/health` → `{status, database, email_configured, version, environment}`;
-`200` when MongoDB responds, `503` with `success: false` when degraded.
+`GET /api/health` → `{status, storage, email_configured, ai_configured, version, environment}`;
+`200` when the data folder can be read and written, `503` with `success: false` when degraded.
 
 ## Pages served by Flask
 
-- `GET /`, `/index.html`, `/single`, `/bhoomi-single.html` — single-file shell; the app payload is stripped for anonymous visitors.
-- `GET /login`, `/login.html`, `/credential` — sign-in page (the page also has a Sign up tab).
-- `GET /signup`, `/signup.html` — the same page opened directly on the Sign up tab.
-- `GET /landing.html` — landing page.
-- `GET /bhoomi.html` — app page; redirects to `/login.html` when not signed in.
-- `GET /verify-email?token=` — verifies email and redirects to the login page.
-- `GET /reset-password?token=` — minimal password reset form (posts to `/api/auth/reset-password`).
-- `GET /bhoomi-project.zip`, `/download` — source zip (never includes `.env` or runtime data).
+The frontend is split into real static files under `frontend/` (no Base64
+embedding, no single-file bundle). The old unauthenticated `/download` and
+`/bhoomi-project.zip` routes were removed.
+
+- `GET /`, `/landing.html` — `frontend/landing.html`.
+- `GET /login`, `/login.html`, `/credential` — `frontend/login.html` (sign in / sign up tabs).
+- `GET /signup`, `/signup.html` — `frontend/signup.html` (opens the Sign up tab).
+- `GET /bhoomi.html` — `frontend/bhoomi.html`; redirects to `/login.html` when not signed in (preserving `?alerts=` status as `/login.html?alerts=...`).
+- `GET /assets/<path>` — CSS, JS, fonts and media from `frontend/assets/` (cached 1 hour).
+- `GET /bhoomi.html?alerts=unsubscribed|invalid` — after opening an alert unsubscribe link, the app shows a banner and strips the query parameter.

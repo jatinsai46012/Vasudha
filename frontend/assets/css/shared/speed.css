@@ -1,0 +1,397 @@
+/* The Speed option (shared/speed.js): its button and window, solid panels where blur is
+   switched off, and top bars that fit every phone. Load this file last. */
+
+/* ---------- the button in the top bar ---------- */
+.speed-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex: none;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 13px;
+  border: 1px solid rgba(255, 196, 107, 0.4);
+  border-radius: 999px;
+  background: rgba(14, 20, 44, 0.82);
+  color: #fff1d8;
+  font:
+    600 14px/1 "Vasudha Text",
+    system-ui,
+    sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.speed-btn svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: #ffc46b;
+}
+.speed-btn b {
+  color: #ffd99a;
+  font-weight: 700;
+}
+.speed-btn:hover {
+  border-color: #ffc46b;
+}
+.speed-btn:focus-visible,
+#btnPerf:focus-visible {
+  outline: 2px solid #ffc46b;
+  outline-offset: 2px;
+}
+#btnPerf b {
+  color: #ffd99a;
+}
+@media (max-width: 900px) {
+  /* only the lightning sign; the words stay for screen readers */
+  .speed-btn {
+    width: 40px;
+    padding: 0;
+  }
+  .speed-btn span,
+  .speed-btn b {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* ---------- the window ---------- */
+.speed-box {
+  width: min(440px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  overflow: auto;
+  margin: auto;
+  padding: 22px;
+  border: 1px solid rgba(255, 224, 170, 0.35);
+  border-radius: 22px;
+  background: #121938;
+  color: #f4ecdd;
+  box-shadow: 0 30px 80px rgba(2, 5, 20, 0.7);
+  font:
+    500 15px/1.5 "Vasudha Text",
+    "Vasudha Telugu",
+    system-ui,
+    sans-serif;
+  text-align: left;
+}
+.speed-box:not([open]) {
+  display: none;
+}
+.speed-box::backdrop {
+  background: rgba(4, 8, 22, 0.66);
+}
+.speed-box h2 {
+  margin: 0;
+  color: #fff6e2;
+  font:
+    800 24px/1.2 "Vasudha Display",
+    "Vasudha Telugu",
+    system-ui,
+    sans-serif;
+}
+.speed-box p {
+  margin: 6px 0 0;
+}
+.speed-lead {
+  color: rgba(244, 236, 221, 0.86);
+}
+.speed-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  margin-top: 10px;
+  padding: 13px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 15px;
+  background: rgba(255, 255, 255, 0.05);
+  cursor: pointer;
+}
+.speed-lead + .speed-row {
+  margin-top: 16px;
+}
+.speed-row:hover {
+  border-color: rgba(255, 196, 107, 0.6);
+}
+.speed-row input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  accent-color: #ffb14f;
+}
+.speed-row:focus-within {
+  outline: 2px solid #ffc46b;
+  outline-offset: 2px;
+}
+.speed-row b,
+.speed-row small {
+  display: block;
+}
+.speed-row b {
+  color: #fff;
+  font-size: 17px;
+  line-height: 1.4;
+}
+.speed-row small {
+  color: rgba(244, 236, 221, 0.82);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.speed-box .speed-now {
+  min-height: 1.5em;
+  margin-top: 14px;
+}
+.speed-now b {
+  color: #ffd08a;
+}
+.speed-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+}
+.speed-foot button,
+.speed-note button {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 13px;
+  background: none;
+  color: #fff6e2;
+  font:
+    700 15px/1 "Vasudha Text",
+    "Vasudha Telugu",
+    system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+.speed-foot button[hidden] {
+  display: none;
+}
+.speed-foot .speed-done {
+  border-color: transparent;
+  background: #ffb65c;
+  color: #1b1204;
+}
+.speed-foot button:focus-visible,
+.speed-note button:focus-visible {
+  outline: 2px solid #ffe2a4;
+  outline-offset: 2px;
+}
+
+/* the message after Auto has stepped down */
+.speed-note {
+  position: fixed;
+  z-index: 8600;
+  left: 50%;
+  bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 8px 8px 8px 18px;
+  border: 1px solid rgba(255, 224, 170, 0.4);
+  border-radius: 17px;
+  background: #121938;
+  color: #f4ecdd;
+  box-shadow: 0 16px 40px rgba(2, 5, 20, 0.55);
+  transform: translateX(-50%);
+  font:
+    500 15px/1.4 "Vasudha Text",
+    "Vasudha Telugu",
+    system-ui,
+    sans-serif;
+}
+
+/* ---------- Light and Balanced: plain panels instead of blurred glass ---------- */
+body.perf *,
+body.perf *::before,
+body.perf *::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+body.perf .bh-modal:not(#bhReportModal) .bh-modal-card,
+body.perf .guide-card,
+body.perf .guide-ask,
+body.perf .welcome-ask {
+  background: #151d42;
+}
+body.perf .bh-modal:not(#bhReportModal) {
+  background: rgba(4, 8, 22, 0.82);
+}
+body.perf .ac {
+  background: #0d1433;
+}
+body.perf #mo button,
+body.perf #top.scrolled:not(.top) {
+  background: #141b3d;
+}
+@media (min-width: 900px) {
+  body.perf .bh-nav {
+    background: #171f45;
+  }
+}
+@media (max-width: 899px) {
+  body.perf .bh-brand,
+  body.perf .bh-tools,
+  body.perf .bh-tabs {
+    background: #171f45;
+  }
+}
+body.perf .fx-step,
+body.perf .readings span {
+  background: rgba(11, 19, 48, 0.86);
+}
+body.perf .card-auth {
+  background: rgba(255, 255, 255, 0.94);
+}
+body.perf .layer-card {
+  background: #33190f;
+}
+body.perf .kp-tabs,
+body.perf .kp-tool,
+body.perf .kp-lang {
+  background: rgba(16, 22, 56, 0.92);
+}
+body.perf .kp-panel {
+  background: #0f1639;
+}
+
+/* large soft lights are the slowest thing a weak graphics chip can draw */
+body.perf .bg .cl,
+body.perf .bg .aurora,
+body.perf .bg .mist,
+body.perf .bg .orb,
+body.perf .bg .sun .flare {
+  filter: none;
+}
+body.perf .bg .orb,
+body.perf .bg .mist,
+body.perf .bg .aurora {
+  display: none;
+}
+
+/* ---------- Balanced: cards stay in place instead of flying in 3D with every scroll step ---------- */
+html[data-speed="balanced"]
+  :is(
+    .map-stage .mapbox,
+    .f-grid > div,
+    .cr-team li,
+    .f-meta,
+    #work .card-lt,
+    .soil-panel,
+    .warns,
+    #warns,
+    .wx-panel,
+    #plan .step,
+    #work h2,
+    #out h2,
+    #wplan h2,
+    #kisan h2,
+    #kisan .kl-hero,
+    #kisan .kl-opt,
+    .kisan-chat-log > .kisan-msg,
+    .kp-scroll > *,
+    .ch-scene,
+    #chapters .ch-n,
+    #chapters .ch h3,
+    #chapters .ch p,
+    .layer-card,
+    .layer-card .draw,
+    main.cred .tabs,
+    main.cred .cprog,
+    main.cred h1,
+    main.cred .auth-sub,
+    #s0 h1,
+    #s0 .lead,
+    #s0 .cta,
+    #s0 > p.te,
+    section[data-c] .hd,
+    .grid > .card,
+    .dev-wrap,
+    #fx,
+    .charts > *,
+    #s8 .fin-orbit
+  ),
+html[data-speed="balanced"] section[data-c]::before {
+  animation: none !important;
+}
+
+/* ---------- Light: a still page ---------- */
+html[data-speed="light"] {
+  scroll-behavior: auto;
+}
+html[data-speed="light"] #btnMotion,
+html[data-speed="light"] #kpMotion,
+html[data-speed="light"] #npMotion,
+html[data-speed="light"] #glow,
+html[data-speed="light"] .grain {
+  display: none;
+}
+html[data-speed="light"] body *,
+html[data-speed="light"] body *::before,
+html[data-speed="light"] body *::after {
+  will-change: auto !important;
+}
+
+/* sign-in page: the soil below the form is one still picture */
+.below.flat .below-view {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: auto;
+}
+.below.flat .below-text {
+  margin-top: 0;
+}
+html[data-speed="light"] main.cred {
+  z-index: 4; /* the button at the bottom stays in front of the grass */
+}
+
+/* ---------- every phone: nothing wider than the screen ---------- */
+/* Cards that fly in from the side made the page wider than the screen, so phones zoomed
+   the whole app out. "clip" cuts them off without stopping the scroll effects. */
+#scroller {
+  overflow-x: clip;
+}
+@media (max-width: 480px) {
+  /* story and sign-in */
+  #top .nav-r {
+    gap: 8px;
+  }
+  #top #bhLangPill.inline {
+    margin: 0;
+  }
+  nav.top .nav-r .btn {
+    display: none; /* the form below opens the app */
+  }
+  /* Kisan Bot and Notifications: Speed takes the place of Motion */
+  #kpMotion,
+  #npMotion {
+    display: none;
+  }
+}
+@media (max-width: 359px) {
+  .bh-tools {
+    gap: 0;
+    padding: 0 2px;
+  }
+  .bh-tools .bh-tab,
+  .bh-out {
+    width: 34px;
+  }
+  .bh-nav #bhLangPill button {
+    min-width: 28px;
+    padding: 0 3px;
+  }
+}

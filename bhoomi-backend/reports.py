@@ -1,10 +1,14 @@
 """Agricultural report generation, storage and secure downloads.
 
 Endpoints (authenticated users only):
-  POST /api/reports/generate
-  GET  /api/reports
-  GET  /api/reports/<id>
-  GET  /api/reports/<id>/download
+  POST   /api/reports/generate
+  POST   /api/reports/email
+  GET    /api/reports
+  GET    /api/reports/<id>
+  GET    /api/reports/<id>/download
+  GET    /api/reports/schedule
+  PUT    /api/reports/schedule
+  DELETE /api/reports/schedule
 
 Reports are built only from validated user records and, when available, live
 Open-Meteo data. No agricultural recommendation is invented. PDF files are
@@ -13,22 +17,32 @@ UPLOAD_FOLDER/reports/<user_id>/<report_id>.pdf.
 """
 from __future__ import annotations
 
-from datetime import datetime
+import logging
+import os
+import socket
+import threading
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-from bson import ObjectId
 from flask import Blueprint, current_app, g, request, send_file
 from pydantic import ValidationError
 
+import ai_service
 import db
+import email_service
 import weather
 from auth import auth_required, client_ip, iso
 from extensions import api_error, api_ok, limiter
-from models import ReportGeneratePayload, utcnow
+from models import ReportEmailPayload, ReportGeneratePayload, ReportSchedulePayload, utcnow
+from store import ObjectId
 from validators import pydantic_error_dict, validate_object_id
 
 reports_bp = Blueprint("reports", __name__, url_prefix="/api/reports")
+logger = logging.getLogger("bhoomi.reports")
+
+REPORT_SCHEDULE_LOCK_KEY = "report-schedule-cycle"
+REPORT_SCHEDULE_HOUR_IST = 1  # 01:00 Indian Standard Time
 
 
 def _json_body() -> Optional[Dict[str, Any]]:
@@ -198,8 +212,13 @@ def serialize_report(report: Dict[str, Any], include_data: bool = False) -> Dict
         "has_file": bool(report.get("file_path")),
         "download_url": f"/api/reports/{report_id}/download",
     }
+    report_data = report.get("report_data") or {}
+    analysis = report_data.get("analysis") if isinstance(report_data, dict) else None
+    if isinstance(analysis, dict) and analysis:
+        # Small AI analysis block so the Reports tab can show it without the full PDF data.
+        data["analysis"] = analysis
     if include_data:
-        data["report_data"] = report.get("report_data") or {}
+        data["report_data"] = report_data
     return data
 
 
@@ -237,8 +256,24 @@ def _weather_section(record: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+def _report_analysis(report_type: str, data: Dict[str, Any]) -> Dict[str, Any]:
+    """Add a short AI analysis to a report. Never fails the report itself."""
+    settings = current_app.config["SETTINGS"]
+    if not ai_service.ai_configured(settings):
+        return {"available": False, "note": "No soil-analysis model is configured in this deployment."}
+    try:
+        result = ai_service.analyze_report(settings, report_type, data)
+        return {"available": True, **result}
+    except ai_service.AIServiceError as exc:
+        logger.warning("Report AI analysis failed: %s", str(exc)[:200])
+        return {"available": False, "note": "AI analysis is not available right now."}
+    except Exception as exc:  # defensive: AI must never break report generation
+        logger.warning("Report AI analysis error: %s", type(exc).__name__)
+        return {"available": False, "note": "AI analysis is not available right now."}
+
+
 def _build_report_data(report_type: str, user: Dict[str, Any], record: Optional[Dict[str, Any]]) -> Dict[str, Any]:
-    now = utcnow().isoformat()
+    now = iso(utcnow())
     base_user = {
         "name": user.get("full_name"),
         "village": user.get("village"),
@@ -251,17 +286,9 @@ def _build_report_data(report_type: str, user: Dict[str, Any], record: Optional[
     }
     if report_type == "field_summary" and record:
         data["record"] = _record_summary(record)
-        data["analysis"] = {
-            "available": False,
-            "note": "No soil-analysis model is configured in this deployment.",
-        }
     elif report_type == "soil_weather" and record:
         data["record"] = _record_summary(record)
         data["weather"] = _weather_section(record)
-        data["analysis"] = {
-            "available": False,
-            "note": "No soil-analysis model is configured in this deployment.",
-        }
     elif report_type == "account_overview":
         records, total = db.list_agricultural_records(user_id=user["_id"], page=1, per_page=100)
         _, report_total = db.list_reports(user_id=user["_id"], page=1, per_page=1)
@@ -282,6 +309,7 @@ def _build_report_data(report_type: str, user: Dict[str, Any], record: Optional[
             ],
         }
         data["fields"] = [_record_summary(item) for item in records]
+    data["analysis"] = _report_analysis(report_type, data)
     return data
 
 
@@ -309,7 +337,7 @@ def generate_report():
     report_id = ObjectId()
     generated_at = utcnow()
     lines: List[str] = [
-        f"Generated: {generated_at.isoformat()}",
+        f"Generated: {iso(generated_at)}",
         f"Report type: {payload.report_type}",
         "",
     ]
@@ -354,6 +382,187 @@ def generate_report():
         {"report_id": str(report_id), "report_type": payload.report_type},
     )
     return api_ok({"report": serialize_report(document, include_data=True)}, message="Report generated.", status=201, ok=True)
+
+
+def _mask_email(email: str) -> str:
+    if "@" not in email:
+        return "***"
+    local, domain = email.split("@", 1)
+    return (local[:2] + "***@" + domain) if local else "***@" + domain
+
+
+@reports_bp.post("/email")
+@limiter.limit("20 per hour")
+@auth_required
+def email_report():
+    """Email a user-written report message about the web app to TeamVasudha."""
+    body = _json_body()
+    if body is None:
+        return api_error("Invalid request.", status=400, ok=False, error="Invalid request.")
+    try:
+        payload = ReportEmailPayload.model_validate(body)
+    except ValidationError as exc:
+        return _validation_failed(exc)
+
+    user = g.current_user
+    settings = current_app.config["SETTINGS"]
+    recipient = (
+        str(settings.support_email or "").strip()
+        or str(settings.smtp_from_email or "").strip()
+    ).lower()
+    if not recipient:
+        message = "The TeamVasudha inbox is not configured."
+        return api_error(message, status=503, ok=False, error=message)
+    user_email = str(user.get("normalized_email") or user.get("email") or "").strip().lower()
+    name = str(user.get("full_name") or "Farmer").strip() or "Farmer"
+    subject = payload.subject or f"VASUDHA report from {name}"
+    provider = "smtp" if email_service.email_configured(settings) else "none"
+    sender = email_service.sender_header(settings)
+    try:
+        result = email_service.send_report_email(
+            recipient,
+            subject,
+            payload.message,
+            name=name,
+            village=user.get("village") or "",
+            district=user.get("district") or "",
+            reply_to=user_email or None,
+        )
+    except Exception as exc:  # defensive: provider code must never raise
+        current_app.logger.warning("Report email error: %s", type(exc).__name__)
+        result = email_service.EmailResult(False, "Email sending failed.")
+
+    now = utcnow()
+    try:
+        db.add_notification_log(
+            {
+                "user_id": user["_id"],
+                "recipient": recipient,
+                "notification_type": "email",
+                "provider": provider,
+                "message_type": "report_email",
+                "status": "sent" if result.ok else "failed",
+                "title": "Report email",
+                "subject": subject,
+                "message": payload.message[:2000],
+                "alert_type": "report",
+                "village": user.get("village") or "",
+                "sender": sender,
+                "reply_to": user_email,
+                "provider_message_id": result.message_id,
+                "created_at": now,
+                "delivered_at": now if result.ok else None,
+                "failure_reason": None if result.ok else str(result.detail)[:300],
+            }
+        )
+    except Exception:  # logging must never break a send path
+        current_app.logger.warning("Could not write notification log.")
+
+    db.add_activity(
+        user["_id"],
+        "report_email_sent" if result.ok else "report_email_failed",
+        "Report email sent" if result.ok else "Report email failed",
+        client_ip(),
+        {"sent": bool(result.ok), "subject": subject[:120]},
+    )
+    if result.ok:
+        message = "Report sent to TeamVasudha."
+    else:
+        message = "Report email could not be sent. " + str(result.detail)
+    return api_ok(
+        {
+            "sent": bool(result.ok),
+            "recipient": _mask_email(recipient),
+            "subject": subject,
+        },
+        message=message[:320],
+        ok=bool(result.ok),
+    )
+
+
+# ------------------------------------------------- scheduled report emails
+def schedule_next_run(now: datetime, frequency: str, day_of_week: int = 0) -> datetime:
+    """Next 01:00 IST that matches the schedule, always after ``now``."""
+    base = now.astimezone(timezone.utc)
+    target = base.replace(hour=REPORT_SCHEDULE_HOUR_IST, minute=0, second=0, microsecond=0)
+    if frequency == "weekly":
+        target += timedelta(days=(int(day_of_week) - base.weekday()) % 7)
+        if target <= base:
+            target += timedelta(days=7)
+        return target
+    if target <= base:
+        target += timedelta(days=1)
+    return target
+
+
+def serialize_schedule(schedule: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    if not schedule:
+        return None
+    return {
+        "frequency": schedule.get("frequency"),
+        "day_of_week": schedule.get("day_of_week"),
+        "is_active": bool(schedule.get("is_active")),
+        "next_run_at": iso(schedule.get("next_run_at")),
+        "last_sent_at": iso(schedule.get("last_sent_at")),
+    }
+
+
+@reports_bp.get("/schedule")
+@auth_required
+def get_report_schedule():
+    schedule = db.get_report_schedule(g.current_user["_id"])
+    return api_ok(
+        {"schedule": serialize_schedule(schedule)}, message="Report schedule retrieved.", ok=True
+    )
+
+
+@reports_bp.put("/schedule")
+@limiter.limit("30 per hour")
+@auth_required
+def set_report_schedule():
+    body = _json_body()
+    if body is None:
+        return api_error("Invalid request.", status=400, ok=False, error="Invalid request.")
+    try:
+        payload = ReportSchedulePayload.model_validate(body)
+    except ValidationError as exc:
+        return _validation_failed(exc)
+    user = g.current_user
+    now = utcnow()
+    frequency = payload.frequency
+    day_of_week = payload.day_of_week if frequency == "weekly" else 0
+    schedule = db.upsert_report_schedule(
+        user["_id"],
+        {
+            "frequency": frequency,
+            "day_of_week": day_of_week,
+            "is_active": True,
+            "next_run_at": schedule_next_run(now, frequency, day_of_week),
+        },
+    )
+    db.add_activity(
+        user["_id"],
+        "report_schedule_updated",
+        "Report schedule updated",
+        client_ip(),
+        {"frequency": frequency, "day_of_week": day_of_week},
+    )
+    return api_ok(
+        {"schedule": serialize_schedule(schedule)}, message="Report schedule saved.", ok=True
+    )
+
+
+@reports_bp.delete("/schedule")
+@auth_required
+def clear_report_schedule():
+    user = g.current_user
+    removed = db.delete_report_schedule(user["_id"])
+    if removed:
+        db.add_activity(
+            user["_id"], "report_schedule_removed", "Report schedule removed", client_ip(), None
+        )
+    message = "Report schedule stopped." if removed else "No report schedule was set."
+    return api_ok({"removed": bool(removed)}, message=message, ok=True)
 
 
 @reports_bp.get("")
@@ -417,3 +626,124 @@ def download_report(report_id: str):
     )
     response.headers["Cache-Control"] = "no-store"
     return response
+
+
+def _schedule_message(user: Dict[str, Any], frequency: str) -> str:
+    """The short account summary sent by a scheduled report."""
+    data = _build_report_data("account_overview", user, None)
+    summary = data.get("summary") or {}
+    tasks = db.list_planner_tasks(user["_id"])
+    planned = sum(1 for task in tasks if task.get("status") == "planned")
+    done = sum(1 for task in tasks if task.get("status") == "done")
+    name = str(user.get("full_name") or "Farmer").strip() or "Farmer"
+    lines = [
+        f"Hello {name},",
+        "",
+        f"This is your {frequency} VASUDHA report.",
+        "",
+        f"Saved fields: {summary.get('field_records', 0)}",
+        f"Reports generated: {summary.get('reports_generated', 0)}",
+        f"Planner tasks: {len(tasks)} ({planned} planned, {done} done)",
+    ]
+    active = [sub for sub in summary.get("alert_subscriptions") or [] if sub.get("is_active")]
+    if active:
+        first = active[0]
+        place = ", ".join(part for part in (first.get("village"), first.get("district")) if part)
+        emails = first.get("emails") or []
+        lines.append(
+            f"Weather alerts: on for {place or 'your place'} "
+            f"({len(emails)} email{'s' if len(emails) != 1 else ''})"
+        )
+    else:
+        lines.append("Weather alerts: not set up yet")
+    app_url = current_app.config["SETTINGS"].frontend_url.rstrip("/") + "/bhoomi.html"
+    lines += ["", f"Open VASUDHA for the full reports: {app_url}"]
+    return "\n".join(lines)
+
+
+def run_report_cycle(app: Any = None) -> Dict[str, Any]:
+    """Email every due report schedule and move it to its next run.
+
+    A saved lease keeps one worker in charge of the cycle at a time.
+    """
+    if app is None:
+        app = current_app._get_current_object()
+    with app.app_context():
+        settings = app.config["SETTINGS"]
+        owner = f"{socket.gethostname()}:{os.getpid()}:{threading.get_ident()}"
+        if not db.acquire_lock(REPORT_SCHEDULE_LOCK_KEY, owner, 600):
+            return {"skipped": True, "sent": 0, "failed": 0}
+        sent = failed = 0
+        try:
+            now = utcnow()
+            for schedule in db.due_report_schedules(now):
+                frequency = str(schedule.get("frequency") or "daily")
+                day_of_week = int(schedule.get("day_of_week") or 0)
+                fields: Dict[str, Any] = {
+                    "next_run_at": schedule_next_run(now, frequency, day_of_week)
+                }
+                user = db.find_user_by_id(schedule.get("user_id"))
+                recipient = (
+                    str((user or {}).get("normalized_email") or (user or {}).get("email") or "")
+                    .strip()
+                    .lower()
+                )
+                if not user or not recipient:
+                    db.update_report_schedule(schedule["_id"], {**fields, "is_active": False})
+                    continue
+                name = str(user.get("full_name") or "Farmer").strip() or "Farmer"
+                subject = f"VASUDHA {frequency} report for {name}"
+                message = _schedule_message(user, frequency)
+                provider = "smtp" if email_service.email_configured(settings) else "none"
+                sender = email_service.sender_header(settings)
+                try:
+                    result = email_service.send_report_email(
+                        recipient,
+                        subject,
+                        message,
+                        name=name,
+                        village=user.get("village") or "",
+                        district=user.get("district") or "",
+                    )
+                except Exception as exc:  # defensive: provider code must never raise
+                    app.logger.warning("Scheduled report error: %s", type(exc).__name__)
+                    result = email_service.EmailResult(False, "Email sending failed.")
+                try:
+                    db.add_notification_log(
+                        {
+                            "user_id": user["_id"],
+                            "recipient": recipient,
+                            "notification_type": "email",
+                            "provider": provider,
+                            "message_type": "report_scheduled",
+                            "status": "sent" if result.ok else "failed",
+                            "title": "Scheduled report",
+                            "subject": subject,
+                            "message": message[:2000],
+                            "alert_type": "report",
+                            "village": user.get("village") or "",
+                            "sender": sender,
+                            "provider_message_id": result.message_id,
+                            "created_at": now,
+                            "delivered_at": now if result.ok else None,
+                            "failure_reason": None if result.ok else str(result.detail)[:300],
+                        }
+                    )
+                except Exception:
+                    app.logger.warning("Could not write scheduled report log.")
+                if result.ok:
+                    sent += 1
+                    fields["last_sent_at"] = now
+                else:
+                    failed += 1
+                db.add_activity(
+                    user["_id"],
+                    "report_schedule_sent" if result.ok else "report_schedule_failed",
+                    "Scheduled report sent" if result.ok else "Scheduled report failed",
+                    None,
+                    {"frequency": frequency},
+                )
+                db.update_report_schedule(schedule["_id"], fields)
+        finally:
+            db.release_lock(REPORT_SCHEDULE_LOCK_KEY, owner)
+        return {"skipped": False, "sent": sent, "failed": failed}

@@ -1,7 +1,7 @@
 """Input validation and sanitisation helpers.
 
-Every value that reaches MongoDB must pass through one of these helpers.
-Raw user dictionaries are never handed to the database.
+Every value that is saved must pass through one of these helpers. Raw user
+dictionaries are never handed to the data store.
 """
 from __future__ import annotations
 
@@ -11,10 +11,10 @@ from datetime import date
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 import phonenumbers
-from bson import ObjectId
-from bson.errors import InvalidId
 from email_validator import EmailNotValidError, validate_email as _validate_email
 from pydantic import ValidationError
+
+from store import ObjectId
 
 CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f]")
 NAME_CHARS = re.compile(r"^[\w\u0C00-\u0C7F .'\-]+$", re.UNICODE)
@@ -111,12 +111,20 @@ def normalize_email(value: Any) -> str:
         result = _validate_email(text, check_deliverability=False, allow_smtputf8=False)
     except EmailNotValidError as exc:
         raise ValueError("Please enter a valid email address.") from exc
-    # email-validator 2.1 exposes `normalized`; 2.2+ exposes `normalized_email`.
-    normalized = (
-        getattr(result, "normalized_email", None)
-        or getattr(result, "normalized", None)
-        or getattr(result, "email", text)
-    )
+    # email-validator <2.2 exposes `normalized`; 2.2+ exposes `normalized_email`.
+    # NOTE: on 2.1, accessing a missing attribute via getattr(result, "normalized_email")
+    # raises AttributeError from ValidatedEmail.__getattr__ instead of returning the
+    # default in some builds — so probe __dict__/as_dict() first, never bare getattr
+    # for the new name. This was the AttributeError crash seen in bhoomi.log.
+    normalized = None
+    try:
+        data = result.as_dict() if hasattr(result, "as_dict") else {}
+    except Exception:
+        data = {}
+    if isinstance(data, dict):
+        normalized = data.get("normalized_email") or data.get("normalized") or data.get("email")
+    if not normalized:
+        normalized = getattr(result, "normalized", None) or getattr(result, "email", text)
     normalized = str(normalized).lower().strip()
     if len(normalized) > EMAIL_MAX:
         raise ValueError("Please enter a valid email address.")
@@ -254,7 +262,7 @@ def validate_object_id(value: Any, label: str = "identifier") -> ObjectId:
         raise ValueError(f"Invalid {label}.")
     try:
         return ObjectId(value)
-    except (InvalidId, TypeError) as exc:
+    except (ValueError, TypeError) as exc:
         raise ValueError(f"Invalid {label}.") from exc
 
 
@@ -266,9 +274,9 @@ def parse_object_id(value: Any) -> Optional[ObjectId]:
     return None
 
 
-# ------------------------------------------------------- NoSQL injection
-def assert_no_mongo_operators(value: Any, depth: int = 0) -> None:
-    """Reject MongoDB operators and dotted keys anywhere in a structure."""
+# ------------------------------------------------------- unsafe keys
+def assert_plain_keys(value: Any, depth: int = 0) -> None:
+    """Reject ``$`` keys and dotted keys anywhere: the data store gives them a meaning."""
     if depth > 6:
         raise ValueError("Input is nested too deeply.")
     if isinstance(value, dict):
@@ -279,12 +287,12 @@ def assert_no_mongo_operators(value: Any, depth: int = 0) -> None:
                 raise ValueError("Invalid input key.")
             if key.startswith("$") or "." in key or "\x00" in key:
                 raise ValueError("Invalid input.")
-            assert_no_mongo_operators(child, depth + 1)
+            assert_plain_keys(child, depth + 1)
     elif isinstance(value, (list, tuple)):
         if len(value) > 200:
             raise ValueError("Input list is too long.")
         for child in value:
-            assert_no_mongo_operators(child, depth + 1)
+            assert_plain_keys(child, depth + 1)
     elif isinstance(value, str):
         if "\x00" in value:
             raise ValueError("Invalid input.")

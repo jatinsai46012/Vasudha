@@ -1,0 +1,18 @@
+{
+  "name": "VASUDHA · Agricultural companion",
+  "short_name": "VASUDHA",
+  "description": "Crop advisory, weather alerts and field records for every village in Andhra Pradesh.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#060b1c",
+  "theme_color": "#060b1c",
+  "icons": [
+    {
+      "src": "/assets/icons/vasudha.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

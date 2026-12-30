@@ -1,4 +1,4 @@
-"""Configuration loading and startup validation for the Bhoomi backend.
+"""Configuration loading and startup validation for the VASUDHA backend.
 
 All settings come from environment variables (or a .env file).
 No database credentials or API keys are hardcoded.
@@ -6,6 +6,7 @@ No database credentials or API keys are hardcoded.
 from __future__ import annotations
 
 import os
+import re
 import secrets
 from dataclasses import dataclass, field, fields
 from datetime import timedelta
@@ -86,12 +87,39 @@ class Settings:
     secret_key: str = ""
     jwt_secret_key: str = ""
 
-    mongodb_uri: str = "mongodb://localhost:27017/"
-    mongodb_database: str = "bhoomi_db"
+    # Accounts, planner tasks, soil reports and logs are saved here as JSON files.
+    data_folder: Path = BACKEND_DIR / "data"
 
-    resend_api_key: str = ""
-    resend_from_email: str = ""
-    support_email: str = "support@bhoomi.app"
+    # MongoDB (for example MongoDB Atlas). Leave MONGODB_URI empty to keep using
+    # the JSON files in DATA_FOLDER. MONGODB_URI can include the database name,
+    # for example mongodb+srv://user:pass@cluster0.xxxxx.mongodb.net/mydb
+    mongodb_uri: str = ""
+    mongodb_database: str = "mydb"
+    mongodb_max_pool_size: int = 50
+
+    # SMTP email delivery (Gmail by default). Email is used only for OTP
+    # verification codes and weather alert messages. SMTP_PASSWORD is never
+    # hardcoded; use a Google App Password.
+    smtp_host: str = "smtp.gmail.com"
+    smtp_port: int = 587
+    smtp_username: str = "jatinsai46012@gmail.com"
+    smtp_password: str = ""
+    smtp_from_email: str = "jatinsai46012@gmail.com"
+    smtp_from_name: str = "TeamVasudha"
+    email_timeout_seconds: float = 15.0
+    support_email: str = "jatinsai46012@gmail.com"
+
+    # Groq (OpenAI-compatible) for Kisan Bot chat, soil scan images and report analysis.
+    # When GROQ_API_KEY is set, Groq is used. Otherwise the app falls back to Gemini.
+    groq_api_key: str = ""
+    groq_model: str = "openai/gpt-oss-120b"
+    groq_vision_model: str = "qwen/qwen3.8-27b"
+
+    # Google AI Studio (Gemini) fallback for soil report scanning and Kisan Bot chat.
+    # GOOGLE_API_KEY is never hardcoded; leave it empty to turn scanning off.
+    google_api_key: str = ""
+    gemini_model: str = "gemini-3.5-flash"
+    ai_timeout_seconds: float = 45.0
 
     frontend_url: str = "http://localhost:8787"
     frontend_dir: Path = PROJECT_DIR / "frontend"
@@ -113,7 +141,12 @@ class Settings:
     argon2_parallelism: int = 4
 
     alert_every_hours: float = 3.0
-    enable_scheduler: bool = True
+    # Run the alert and report scheduler in a background thread inside the app.
+    # Set ALERT_SCHEDULER_IN_APP=false when you run scheduler.py as its own process.
+    alert_scheduler_in_app: bool = True
+    # Trust X-Forwarded-* headers from one reverse proxy (nginx, Caddy, etc.).
+    # Enable only when the app is not directly exposed to the internet.
+    trust_proxy_headers: bool = False
 
     login_max_attempts: int = 5
     lockout_minutes: int = 15
@@ -157,11 +190,24 @@ class Settings:
             port=(_raw_int("PORT", 8787) or 8787),
             secret_key=secret_key,
             jwt_secret_key=jwt_secret_key,
-            mongodb_uri=_raw("MONGODB_URI", "mongodb://localhost:27017/"),
-            mongodb_database=_raw("MONGODB_DATABASE", "bhoomi_db"),
-            resend_api_key=_raw("RESEND_API_KEY"),
-            resend_from_email=_raw("RESEND_FROM_EMAIL"),
-            support_email=_raw("SUPPORT_EMAIL", "support@bhoomi.app"),
+            data_folder=_resolve_path(_raw("DATA_FOLDER"), "data"),
+            mongodb_uri=_raw("MONGODB_URI"),
+            mongodb_database=_raw("MONGODB_DATABASE", "mydb") or "mydb",
+            mongodb_max_pool_size=_raw_int("MONGODB_MAX_POOL_SIZE", 50),
+            smtp_host=_raw("SMTP_HOST", "smtp.gmail.com"),
+            smtp_port=_raw_int("SMTP_PORT", 587),
+            smtp_username=_raw("SMTP_USERNAME", "jatinsai46012@gmail.com"),
+            smtp_password=_raw("SMTP_PASSWORD"),
+            smtp_from_email=_raw("SMTP_FROM_EMAIL", "jatinsai46012@gmail.com"),
+            smtp_from_name=_raw("SMTP_FROM_NAME", "TeamVasudha"),
+            email_timeout_seconds=_raw_float("EMAIL_TIMEOUT_SECONDS", 15.0),
+            support_email=_raw("SUPPORT_EMAIL", "jatinsai46012@gmail.com"),
+            groq_api_key=_raw("GROQ_API_KEY"),
+            groq_model=_raw("GROQ_MODEL", "openai/gpt-oss-120b") or "openai/gpt-oss-120b",
+            groq_vision_model=_raw("GROQ_VISION_MODEL", "qwen/qwen3.8-27b") or "qwen/qwen3.8-27b",
+            google_api_key=_raw("GOOGLE_API_KEY"),
+            gemini_model=_raw("GEMINI_MODEL", "gemini-3.5-flash") or "gemini-3.5-flash",
+            ai_timeout_seconds=_raw_float("AI_TIMEOUT_SECONDS", 45.0),
             frontend_url=frontend_url,
             frontend_dir=_resolve_path(_raw("FRONTEND_DIR"), "../frontend"),
             cors_origins=cors_origins,
@@ -177,7 +223,8 @@ class Settings:
             argon2_memory_cost=_raw_int("ARGON2_MEMORY_COST", 65536),
             argon2_parallelism=_raw_int("ARGON2_PARALLELISM", 4),
             alert_every_hours=_raw_float("ALERT_EVERY_HOURS", 3.0),
-            enable_scheduler=_raw_bool("ENABLE_SCHEDULER", True),
+            alert_scheduler_in_app=_raw_bool("ALERT_SCHEDULER_IN_APP", True),
+            trust_proxy_headers=_raw_bool("TRUST_PROXY_HEADERS", False),
             login_max_attempts=_raw_int("LOGIN_MAX_ATTEMPTS", 5),
             lockout_minutes=_raw_int("LOCKOUT_MINUTES", 15),
             verification_token_hours=_raw_int("VERIFICATION_TOKEN_HOURS", 24),
@@ -202,15 +249,18 @@ class Settings:
             raise ConfigError("FLASK_ENV must be development, production or testing.")
         if not (1 <= self.port <= 65535):
             raise ConfigError("PORT must be between 1 and 65535.")
-        if not self.mongodb_uri:
-            raise ConfigError("MONGODB_URI is required.")
-        if not self.mongodb_database or any(c in self.mongodb_database for c in "/\\. \"$*<>:|?"):
-            raise ConfigError("MONGODB_DATABASE contains invalid characters.")
         if not self.frontend_url.startswith(("http://", "https://")):
             raise ConfigError("FRONTEND_URL must start with http:// or https://.")
         for origin in self.cors_origins:
             if not origin.startswith(("http://", "https://")):
                 raise ConfigError("Every entry in CORS_ORIGINS must start with http:// or https://.")
+        if self.mongodb_uri:
+            if not self.mongodb_uri.startswith(("mongodb://", "mongodb+srv://")):
+                raise ConfigError("MONGODB_URI must start with mongodb:// or mongodb+srv://.")
+            if not self.mongodb_database or any(
+                char in self.mongodb_database for char in "/\\. \"$*<>:|?"
+            ):
+                raise ConfigError("MONGODB_DATABASE contains invalid characters.")
         if self.max_content_length < 1024 or self.max_content_length > 50 * 1024 * 1024:
             raise ConfigError("MAX_CONTENT_LENGTH must be between 1024 and 52428800 bytes.")
         if self.access_token_expires_minutes < 1 or self.access_token_expires_minutes > 1440:
@@ -225,6 +275,19 @@ class Settings:
             raise ConfigError("ARGON2_PARALLELISM must be between 1 and 16.")
         if self.alert_every_hours <= 0:
             raise ConfigError("ALERT_EVERY_HOURS must be greater than zero.")
+        if self.mongodb_max_pool_size < 1 or self.mongodb_max_pool_size > 500:
+            raise ConfigError("MONGODB_MAX_POOL_SIZE must be between 1 and 500.")
+        if self.smtp_port < 1 or self.smtp_port > 65535:
+            raise ConfigError("SMTP_PORT must be between 1 and 65535.")
+        if self.email_timeout_seconds <= 0:
+            raise ConfigError("EMAIL_TIMEOUT_SECONDS must be positive.")
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{1,63}", self.gemini_model):
+            raise ConfigError("GEMINI_MODEL contains invalid characters.")
+        for label, value in (("GROQ_MODEL", self.groq_model), ("GROQ_VISION_MODEL", self.groq_vision_model)):
+            if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/-]{1,79}", value or ""):
+                raise ConfigError(f"{label} contains invalid characters.")
+        if self.ai_timeout_seconds <= 0 or self.ai_timeout_seconds > 180:
+            raise ConfigError("AI_TIMEOUT_SECONDS must be between 1 and 180.")
         if self.login_max_attempts < 1 or self.lockout_minutes < 1:
             raise ConfigError("Lockout settings must be positive.")
         if self.verification_token_hours < 1 or self.reset_token_minutes < 1:
@@ -246,6 +309,26 @@ class Settings:
             if self.rate_limit_storage_uri.startswith("memory"):
                 # Not fatal, but multi-worker limits are not shared. Documented in README.
                 pass
+        # Warn (never fail startup) when SMTP is not configured.
+        if not self.testing:
+            import logging as _logging
+            _log = _logging.getLogger("bhoomi.config")
+            if not str(self.smtp_host or "").strip():
+                _log.warning(
+                    "SMTP_HOST is empty; OTP verification and alert emails will not be sent."
+                )
+            elif not str(self.smtp_username or "").strip():
+                _log.warning(
+                    "SMTP_USERNAME is empty; OTP verification and alert emails will not be sent."
+                )
+            elif not str(self.smtp_password or "").strip():
+                _log.warning(
+                    "SMTP_PASSWORD is empty; OTP verification and alert emails will not be sent."
+                )
+            elif not str(self.smtp_from_email or "").strip():
+                _log.warning(
+                    "SMTP_FROM_EMAIL is empty; OTP verification and alert emails will not be sent."
+                )
         if self.admin_email and self.admin_password and len(self.admin_password) < 12:
             raise ConfigError("ADMIN_PASSWORD must be at least 12 characters.")
 
@@ -271,7 +354,7 @@ class Settings:
 
     def apply_overrides(self, overrides: Dict[str, Any]) -> None:
         known = {f.name for f in fields(self)}
-        path_fields = {"upload_folder", "log_folder", "frontend_dir"}
+        path_fields = {"data_folder", "upload_folder", "log_folder", "frontend_dir"}
         for key, value in overrides.items():
             if key not in known:
                 raise ConfigError(f"Unknown configuration override: {key}")

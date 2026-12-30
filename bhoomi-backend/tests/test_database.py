@@ -1,4 +1,4 @@
-"""Database connection, collections, indexes and document safety."""
+"""Saving and finding accounts, sessions and locks in the data folder."""
 from __future__ import annotations
 
 from datetime import timedelta
@@ -10,42 +10,10 @@ from models import COLLECTIONS, user_document, utcnow
 from security import hash_password
 
 
-def test_database_connection(app):
+def test_data_folder_is_ready(app):
     with app.app_context():
         assert db.ping_db() is True
-        assert db.get_db().name == "bhoomi_db_test"
-        assert db.get_db().command("ping")["ok"] == 1
-
-
-def test_collections_and_indexes_exist(app):
-    with app.app_context():
-        db.ensure_indexes()
-        db_names = set(db.get_db().list_collection_names())
-        for name in COLLECTIONS.values():
-            assert name in db_names, f"Collection {name} is missing"
-
-        user_indexes = db.collection("users").index_information()
-        assert user_indexes["uniq_normalized_email"]["unique"] is True
-        assert user_indexes["uniq_username"]["unique"] is True
-        assert user_indexes["uniq_phone_number"]["unique"] is True
-        assert "partialFilterExpression" in user_indexes["uniq_phone_number"]
-
-        session_indexes = db.collection("sessions").index_information()
-        assert session_indexes["uniq_token_jti"]["unique"] is True
-        assert session_indexes["ttl_expires"]["expireAfterSeconds"] == 0
-
-        token_indexes = db.collection("email_tokens").index_information()
-        assert token_indexes["uniq_token_hash"]["unique"] is True
-        assert token_indexes["ttl_expires"]["expireAfterSeconds"] == 0
-
-        reset_indexes = db.collection("reset_tokens").index_information()
-        assert reset_indexes["ttl_expires"]["expireAfterSeconds"] == 0
-
-        search_indexes = db.collection("search_logs").index_information()
-        assert search_indexes["ttl_search_logs"]["expireAfterSeconds"] > 0
-
-        alert_indexes = db.collection("alert_subscriptions").index_information()
-        assert alert_indexes["uniq_user_id"]["unique"] is True
+        assert {item.name for item in db.get_store()} == set(COLLECTIONS.values())
 
 
 def test_unique_constraints_and_safe_user_projection(app):

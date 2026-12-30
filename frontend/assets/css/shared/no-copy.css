@@ -1,0 +1,21 @@
+/* The words on the pages cannot be selected. Boxes people type in still can. */
+*,
+*::before,
+*::after {
+  -webkit-user-select: none;
+  user-select: none;
+}
+input,
+textarea,
+select,
+[contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+::selection {
+  background: transparent;
+}
+input::selection,
+textarea::selection {
+  background: rgba(255, 196, 107, 0.45);
+}
