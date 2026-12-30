@@ -563,7 +563,8 @@ def create_app(config_overrides: Optional[Dict[str, Any]] = None) -> Flask:
 
     # -------------------------------------------------- startup bootstrap
     if not settings.testing:
-        ensure_admin_account(app)
+        with app.app_context():
+            ensure_admin_account(app)
         if settings.alert_scheduler_in_app:
             start_background_scheduler(app)
     if settings.flask_env == "development" and not settings.testing:
