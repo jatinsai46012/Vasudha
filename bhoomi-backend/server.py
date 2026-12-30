@@ -121,6 +121,9 @@ def ensure_admin_account(app: Flask, email: Optional[str] = None, password: Opti
     target_password = password or settings.admin_password
     if not target_email:
         return
+    if not db.ping_db():
+        app.logger.warning("Data store is not reachable; admin bootstrap skipped.")
+        return
     from validators import normalize_email
 
     try:
